@@ -58,6 +58,8 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .chart{width:100%;height:auto;display:block;margin:8px 0 2px}
 .lrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.lrow:first-of-type{border-top:0}
 .lrow .grow{flex:1}.lrow .bar{margin-top:5px}
+.pwrap{position:relative;max-width:330px;margin:6px auto 4px;padding-top:46px}
+.ptip{position:absolute;top:0;left:50%;transform:translateX(-50%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:6px 12px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;z-index:2}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
@@ -327,25 +329,18 @@ function ana(){
     fig=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${md==='e'?'Расходы':'Доходы'} по дням">${g}</svg>`;
   }else{
     const RK=['#7048e8','#f76707','#1c7ed6','#2f9e44','#e64980','#f59f00','#0c8599'],top=cats.slice(0,7),rest=cats.slice(7).reduce((s,[,v])=>s+v,0);if(rest)top.push(['Остальное',rest]);
-    const cx=220,cy=150,r=56,SW=28,C=2*Math.PI*r,sel=Math.min(S.ps||0,top.length-1);let off=0,g='',lb='',ins='';const side={L:[],R:[]};
+    const cx=150,cy=150,r=96,SW=58,C=2*Math.PI*r,sel=S.ps==null?-1:Math.min(S.ps,top.length-1);let off=0,g='',ins='',tip='';
     top.forEach(([c,v],k)=>{const len=v/tot*C,pc=v/tot,on=k===sel,col=c==='Остальное'?'var(--mute)':RK[k];
-      g+=`<circle data-seg="${k}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${on?SW+8:SW}" stroke-dasharray="${Math.max(0,len-1.2).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(180 ${cx} ${cy})" style="cursor:pointer"/>`;
-      const a=(off+len/2)/C*2*Math.PI+Math.PI,ca=Math.cos(a),sa=Math.sin(a);
-      if(pc>=.08)ins+=`<text x="${(cx+r*ca).toFixed(1)}" y="${(cy+r*sa+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" pointer-events="none">${Math.round(pc*100)}%</text>`;
-      const R0=r+SW/2+2,R1=r+SW/2+12;side[ca>=0?'R':'L'].push({k,c,pc,col,x0:cx+R0*ca,y0:cy+R0*sa,x1:cx+R1*ca,y:cy+R1*sa});
+      g+=`<circle data-seg="${k}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${on?SW+10:SW}" stroke-dasharray="${Math.max(0,len-1.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer;opacity:${sel<0||on?1:.55}"/>`;
+      const a=(off+len/2)/C*2*Math.PI-Math.PI/2,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+      if(pc>=.05)ins+=`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" pointer-events="none">${Math.round(pc*100)}%</text>`;
+      if(on){const tx=cx+(r+SW/2+4)*Math.cos(a),ty=cy+(r+SW/2+4)*Math.sin(a);
+        tip=`<div class="ptip"><b>${Math.round(pc*100)}%</b> ${catEm(c)} ${esc(c)} <b style="color:${col}">${fmt(v)}</b></div>`}
       off+=len});
-    for(const sd of ['L','R']){const A=side[sd].sort((p,q)=>p.y-q.y),gap=19,lo=14,hi=290;
-      for(let it=0;it<80;it++){let mv=false;for(let n=1;n<A.length;n++){const d=A[n].y-A[n-1].y;if(d<gap){const h=(gap-d)/2;A[n-1].y-=h;A[n].y+=h;mv=true}}
-        A.forEach(o=>{o.y=Math.min(hi,Math.max(lo,o.y))});if(!mv)break}
-      A.forEach(o=>{const R=sd==='R',ex=R?cx+r+SW/2+16:cx-r-SW/2-16,tx=R?ex+4:ex-4,nm0=o.c.length>10?o.c.slice(0,9)+'…':o.c;
-        lb+=`<polyline points="${o.x0.toFixed(1)},${o.y0.toFixed(1)} ${o.x1.toFixed(1)},${o.y.toFixed(1)} ${ex.toFixed(1)},${o.y.toFixed(1)}" fill="none" stroke="${o.col}" stroke-width="1.3"/><circle cx="${o.x0.toFixed(1)}" cy="${o.y0.toFixed(1)}" r="2.2" fill="${o.col}"/>
-          <text data-seg="${o.k}" x="${tx.toFixed(1)}" y="${(o.y+4.5).toFixed(1)}" text-anchor="${R?'start':'end'}" font-size="13" fill="var(--ink)" style="cursor:pointer">${catEm(o.c)} ${esc(nm0)} <tspan font-weight="700" fill="${o.col}">${Math.round(o.pc*100)}%</tspan></text>`})}
-    const ys=[...side.L,...side.R].map(o=>o.y),vy0=Math.min(cy-r-SW/2-8,...ys)-14,vy1=Math.max(cy+r+SW/2+8,...ys)+12;
-    const [sc,sv]=top[sel],nm=sc.length>12?sc.slice(0,11)+'…':sc;
-    fig=`<svg class="chart" viewBox="0 ${vy0.toFixed(0)} 440 ${(vy1-vy0).toFixed(0)}" style="margin:8px -12px 0;width:calc(100% + 24px);max-width:none" role="img" aria-label="Доли по категориям">${g}${ins}${lb}
-      <text x="${cx}" y="${cy-7}" text-anchor="middle" font-size="9.5" fill="var(--mute)">${esc(nm)}</text>
-      <text x="${cx}" y="${cy+8}" text-anchor="middle" font-size="${fmt(sv).length>10?11:12.5}" font-weight="700" fill="var(--ink)">${fmt(sv)}</text>
-      <text x="${cx}" y="${cy+21}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${sc==='Остальное'?'var(--mute)':RK[sel]}">${Math.round(sv/tot*100)}%</text></svg>`;
+    fig=`<div class="pwrap"><svg class="chart" viewBox="16 16 268 268" role="img" aria-label="Доли по категориям">${g}${ins}
+      <text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="${fmt(tot).length>10?19:22}" font-weight="700" fill="var(--ink)">${fmt(tot)}</text>
+      <text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="12" fill="var(--mute)">${md==='e'?'расходы':'доходы'} за месяц</text></svg>${tip}</div>
+      <p class="lbl" style="text-align:center;margin:0">${sel<0?'Нажмите на кусочек, чтобы увидеть, что это':'Нажмите ещё раз, чтобы скрыть'}</p>`;
   }
   const list=cats.map(([c,v],k)=>`<div class="lrow" ${vw==='pie'?`data-seg="${Math.min(k,7)}"`:md==='e'?`data-lim="${esc(c)}"`:''}>${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${vw==='pie'?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${k<7?['#7048e8','#f76707','#1c7ed6','#2f9e44','#e64980','#f59f00','#0c8599'][k]:'var(--mute)'};margin-right:6px"></i>`:''}${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${Math.round(v/tot*100)}%</small></span></div></div></div>`).join('');
   let lim='';
@@ -636,9 +631,9 @@ $('#fab').addEventListener('click',()=>txForm());
 $('#gear').addEventListener('click',settingsForm);
 $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-bk]')){backup();return}
-  const am=e.target.closest('[data-am]');if(am){S.am=am.dataset.am;S.ps=0;render();return}
+  const am=e.target.closest('[data-am]');if(am){S.am=am.dataset.am;S.ps=null;render();return}
   const av=e.target.closest('[data-av]');if(av){S.av=av.dataset.av;render();return}
-  const sg=e.target.closest('[data-seg]');if(sg){S.ps=+sg.dataset.seg;const fromList=sg.classList.contains('lrow');render();if(fromList){const c=$('.chart');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}return}
+  const sg=e.target.closest('[data-seg]');if(sg){const k=+sg.dataset.seg;S.ps=(S.ps===k&&!sg.classList.contains('lrow'))?null:k;const fromList=sg.classList.contains('lrow');render();if(fromList){const c=$('.chart');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}return}
   const lm=e.target.closest('[data-lim]');if(lm){limitForm(lm.dataset.lim);return}
   if(e.target.closest('[data-limnew]')){limitForm();return}
   const m=e.target.closest('[data-m]');if(m){S.cur=shiftYm(S.cur,+m.dataset.m);render();return}

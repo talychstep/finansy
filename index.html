@@ -48,6 +48,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .row:first-of-type{border-top:0}
 .row .grow{flex:1}
 .row small{display:block;color:var(--mute);font-size:13px}
+.amt small.tm{font-weight:400;margin-top:2px}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
@@ -286,13 +287,16 @@ function home(){
    ${taxOweAll(S.cur.slice(0,4))?`<p class="lbl" style="margin-top:6px">Плюс долг по налогам: <b class="neg">${fmt(taxOweAll(S.cur.slice(0,4)))}</b></p>`:''}
    ${plan&&debt>0?`<p class="lbl" style="margin-top:6px">${plan.stuck?'При текущем плане долг не гасится — откройте «План».':'Без долгов: '+afterMonths(plan.m)}</p>`:''}</div>`;
 }
+const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const txTime=t=>t.tm||(t.ts&&t.src!=='claude'?hm(t.ts):'');
+const txOrd=(a,b)=>b.d.localeCompare(a.d)||(txTime(b)||'').localeCompare(txTime(a)||'')||(b.ts||0)-(a.ts||0);
 function ops(){
   const q=S.q.trim().toLowerCase();
-  const tx=txOf(S.cur).filter(t=>!q||(t.c+' '+(t.n||'')).toLowerCase().includes(q)).sort((a,b)=>b.d.localeCompare(a.d)||(b.ts||0)-(a.ts||0));
+  const tx=txOf(S.cur).filter(t=>!q||(t.c+' '+(t.n||'')).toLowerCase().includes(q)).sort(txOrd);
   let out=monthNav()+`<input class="search" id="q" placeholder="Поиск по категории или комментарию" value="${esc(S.q)}"><div class="card" id="oplist">`,last='';
   if(!tx.length)out+=`<p class="empty">${q?'Ничего не найдено.':'Операций за этот месяц пока нет.'}</p>`;
   tx.forEach(t=>{if(t.d!==last){out+=`<p class="day">${dayLabel(t.d)}</p>`;last=t.d}
-    out+=`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer"><div class="grow">${esc(t.c)}${t.n?`<small>${esc(t.n)}</small>`:''}</div><span class="amt ${t.t==='i'?'pos':''}">${t.t==='i'?'+':'−'}${fmt(t.a)}</span></div>`});
+    out+=`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer"><div class="grow">${esc(t.c)}${t.n?`<small>${esc(t.n)}</small>`:''}</div><span class="amt ${t.t==='i'?'pos':''}">${t.t==='i'?'+':'−'}${fmt(t.a)}${txTime(t)?`<small class="tm">${txTime(t)}</small>`:''}</span></div>`});
   return out+'</div>';
 }
 function debts(){
@@ -417,7 +421,8 @@ function txForm(opts={}){
    <div class="chips" id="fC"></div>
    <div id="fL"></div>
    ${accs().length>1?`<p class="lbl" style="margin:0 0 6px">Счёт</p><div class="chips">${accs().map(a=>`<button data-facc="${esc(a.id)}" class="${a.id===F.acc?'on':''}">${esc(a.name)}</button>`).join('')}</div>`:''}
-   <div class="grid2"><label class="f">Дата<input type="date" id="fD" value="${t?.d||todayISO}"></label><label class="f">Комментарий<input id="fN" value="${esc(t?.n||'')}" placeholder="необязательно"></label></div>
+   <div class="grid2"><label class="f">Дата<input type="date" id="fD" value="${t?.d||todayISO}"></label><label class="f">Время<input type="time" id="fTm" value="${t?txTime(t):hm(Date.now())}"></label></div>
+   <label class="f">Комментарий<input id="fN" value="${esc(t?.n||'')}" placeholder="необязательно"></label>
    <div class="acts"><p class="ferr" id="fErr" role="alert"></p>${t?'<button class="btn danger" id="fDel">Удалить</button>':''}<button class="btn primary" id="fS">Сохранить</button></div>`);
   F.pInit=pp;paintForm();if(!t)setTimeout(()=>$('#fA')?.focus(),60);
 }
@@ -443,6 +448,7 @@ function saveTx0(){
   let touched=false;
   if(F.id){const o=findTx(F.id);if(o){if(o.t.loan&&o.t.p){applyP(o.t.loan,o.t.p,1);touched=true}S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==F.id);saveMonth(o.ym)}}
   const tx={id:F.id||uidGen(),t:F.t,a,c:F.c,d,n:$('#fN').value.trim(),ts:Date.now()};if(F.acc)tx.acc=F.acc;
+  const tmv=($('#fTm')?.value||'').slice(0,5);if(/^\d\d:\d\d$/.test(tmv))tx.tm=tmv;
   if(loan){tx.loan=loan;tx.p=p;applyP(loan,p,-1);touched=true}
   if(F.bill&&F.t==='e')tx.bill=F.bill;
   (S.months[ym]||(S.months[ym]=[])).push(tx);saveMonth(ym);if(touched)saveLoans();
@@ -602,7 +608,7 @@ const gOn=()=>CLIENT_ID.includes('.apps.googleusercontent.com');
 function loadTok(){try{const t=JSON.parse(LS('fin-auth')||'null');tok=t&&t.exp>Date.now()+60000?t.at:null}catch(e){tok=null}}
 function login(silent){
   const p=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:REDIRECT,response_type:'token',scope:SCOPE,include_granted_scopes:'true',prompt:silent?'none':'select_account'});
-  const em=LS('fin-email')||'talychstep@gmail.com';if(em)p.set('login_hint',em);
+  const em=LS('fin-email')||((LS('fin:loans')||'').includes('loan-jusan-414')?'talychstep@gmail.com':'');if(em)p.set('login_hint',em);
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+p;
 }
 function readHash(){
@@ -635,7 +641,7 @@ function applyInbox(items){
   let n=0;const now=Date.now();
   for(const it of items){if(!it||typeof it!=='object')continue;
     if(it.type==='tx'){const id=String(it.id||'c'+uidGen());if(S.del[id]||findTx(id))continue;const a=num(it.a);if(!a||!it.d)continue;
-      const t={id,t:it.t==='i'?'i':'e',a,c:String(it.c||'Другое'),d:String(it.d).slice(0,10),n:String(it.n||''),ts:now,src:'claude'};
+      const t={id,t:it.t==='i'?'i':'e',a,c:String(it.c||'Другое'),d:String(it.d).slice(0,10),n:String(it.n||''),ts:now,src:'claude'};if(/^\d{1,2}:\d\d/.test(String(it.tm||'')))t.tm=String(it.tm).padStart(5,'0').slice(0,5);
       addCat(t.c,t.t==='i'?'inc':'exp');
       if(it.loan){const l=findBy(S.loans,it.loan);if(l){t.loan=l.id;t.p=num(it.p);if(t.p){l.balance=Math.max(0,l.balance-t.p);l.u=now}}}
       if(it.bill){const b=findBy(S.bills,it.bill);if(b)t.bill=b.id}
@@ -660,6 +666,7 @@ async function sync(){
   if(!gOn())return;loadTok();if(!tok){status('login');return}
   if(syncing){again=true;return}syncing=true;status('busy');
   try{
+    if(!LS('fin-email')){try{const j=await(await g('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json();if(j.user&&j.user.emailAddress)LS('fin-email',j.user.emailAddress)}catch(e){if(e&&e.auth)throw e}}
     let fid=LS('fin-folder');
     if(fid){try{const j=await(await g(API+'/'+fid+'?fields=id,trashed')).json();if(j.trashed)fid=null}catch(e){if(e&&e.auth)throw e;fid=null}}
     if(!fid){const f=await q(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and 'me' in owners and trashed=false`);fid=f[0]&&f[0].id;
@@ -693,10 +700,10 @@ const ruDate=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):'';
 const r2=n=>Math.round((+n||0)*100)/100;
 function sheet(rows,widths){const ws=XLSX.utils.aoa_to_sheet(rows);if(widths)ws['!cols']=widths.map(w=>({wch:w}));return ws}
 function bookFinance(){
-  const wb=XLSX.utils.book_new(),tx=Object.values(S.months).flat().filter(t=>t&&t.d).sort((a,b)=>a.d.localeCompare(b.d)||(a.ts||0)-(b.ts||0));
+  const wb=XLSX.utils.book_new(),tx=Object.values(S.months).flat().filter(t=>t&&t.d).sort((a,b)=>-txOrd(a,b));
   const loanName=id=>(S.loans.find(l=>l.id===id)||{}).name||'';
   const accName=id=>(accs().find(a=>a.id===(id||defAcc()))||{}).name||'';
-  XLSX.utils.book_append_sheet(wb,sheet([['Дата','Месяц','Тип','Категория','Сумма, ₸','Счёт','Комментарий','Кредит']].concat(tx.map(t=>[ruDate(t.d),ymLabel(ymOf(t.d)),t.t==='i'?'Доход':'Расход',t.c,r2(t.a),accName(t.acc),t.n||'',t.loan?loanName(t.loan):''])),[12,16,9,22,13,12,40,26]),'Операции');
+  XLSX.utils.book_append_sheet(wb,sheet([['Дата','Время','Месяц','Тип','Категория','Сумма, ₸','Счёт','Комментарий','Кредит']].concat(tx.map(t=>[ruDate(t.d),txTime(t),ymLabel(ymOf(t.d)),t.t==='i'?'Доход':'Расход',t.c,r2(t.a),accName(t.acc),t.n||'',t.loan?loanName(t.loan):''])),[12,8,16,9,22,13,12,40,26]),'Операции');
   XLSX.utils.book_append_sheet(wb,sheet([['Счёт','Баланс сейчас, ₸','Сверено']].concat(accs().map(a=>[a.name,r2(accBal(a)),new Date(a.at).toLocaleString('ru-RU')])).concat([['Итого',r2(accs().reduce((s,a)=>s+accBal(a),0)),'']]),[18,16,20]),'Деньги сейчас');
   const yms=[...new Set(tx.map(t=>ymOf(t.d)))].sort();
   const mrows=yms.map(ym=>{const isJ=t=>(t.t==='e'&&t.c===JAR_IN)||(t.t==='i'&&t.c===JAR_OUT),L=tx.filter(t=>ymOf(t.d)===ym),i=L.filter(t=>t.t==='i'&&!isJ(t)).reduce((s,t)=>s+t.a,0),e=L.filter(t=>t.t==='e'&&!isJ(t)).reduce((s,t)=>s+t.a,0),j=L.filter(isJ).reduce((s,t)=>s+(t.t==='e'?t.a:-t.a),0);return[ymLabel(ym),r2(i),r2(e),r2(j),r2(i-e-j)]});

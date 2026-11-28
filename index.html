@@ -85,6 +85,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .tseg button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;cursor:pointer;color:var(--mute)}.tseg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tpic{margin:-18px -18px 4px;border-radius:18px 18px 0 0;padding:10px 0 2px;display:flex;justify-content:center}.tart{width:150px;height:112px;color:var(--ink)}
 .tdots{display:flex;justify-content:center;gap:6px;margin-top:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--ink)}
+.hidebar{display:flex;justify-content:center;margin:-8px 0 8px}.hidebtn{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}.hidebtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
@@ -151,6 +152,7 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
 <body>
 <div class="wrap">
   <header><h1>Мои финансы</h1><button class="icon" id="gear" aria-label="Настройки">⚙</button></header>
+  <div class="hidebar"><button id="hideBtn" class="hidebtn"></button></div>
   <div class="sync" id="sync"></div>
   <div class="note" id="note"></div>
   <div id="view"><p class="empty">Загрузка…</p></div>
@@ -171,8 +173,9 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
-const fmt=n=>NF.format(Math.round(n||0))+' ₸';
-const short=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.',',')+' млн':n>=1e3?Math.round(n/1e3)+' тыс':String(Math.round(n));
+let HIDE=(()=>{try{return localStorage.getItem('fin-hide')==='1'}catch(e){return false}})();
+const fmt=n=>HIDE?'•••• ₸':NF.format(Math.round(n||0))+' ₸';
+const short=n=>HIDE?'•••':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.',',')+' млн':n>=1e3?Math.round(n/1e3)+' тыс':String(Math.round(n));
 const num=s=>{const v=parseFloat(String(s||'').replace(/[\s ₸]/g,'').replace(',','.'));return isFinite(v)?v:0};
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date();
@@ -430,7 +433,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=20;
+const APPV=21;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -690,6 +693,7 @@ function drawChart(){
   s.innerHTML=g+line(b,'var(--mute)',2)+line(p,'var(--acc)',3);
 }
 function render(){
+  const hb=$('#hideBtn');if(hb){hb.textContent=HIDE?'👁 Показать цифры':'🙈 Скрыть цифры';hb.classList.toggle('on',HIDE)}
   if(!loaded)return;
   $('#view').innerHTML={home,ops,ana,debts,pays,plan}[S.tab]();
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
@@ -851,6 +855,7 @@ function csv(){const rows=[['Дата','Тип','Категория','Сумма
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();scrollTo(0,0)}});
 $('#fab').addEventListener('click',()=>txForm());
 $('#gear').addEventListener('click',settingsForm);
+$('#hideBtn').addEventListener('click',()=>{HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(e){}render()});
 $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-bk]')){backup();return}
   const am=e.target.closest('[data-am]');if(am){S.am=am.dataset.am;S.ps=S.pd=S.pc=null;render();return}

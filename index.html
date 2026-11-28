@@ -430,6 +430,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
+const APPV=19;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -525,7 +526,7 @@ function tipsNow(){
 function tipsPay(){
   const T=[],qs=quickList();
   if(!qs.length)return T;
-  T.push({e:'❄️',a:'coins',t:'Цель: быстро снизить платёж',x:'Метод «снежного кома»: сначала закрывайте кредиты с самым маленьким остатком относительно платежа. Каждый закрытый — минус платёж каждый месяц, и освободившиеся деньги идут на следующий.',big:''});
+  T.push({e:'❄️',a:'coins',t:'Метод снежного кома',sub:'Цель: быстро снизить платёж',x:'Сначала закрывайте кредиты с самым маленьким остатком относительно платежа. Каждый закрытый — минус платёж каждый месяц, а освободившиеся деньги идут на следующий кредит. Ком катится и растёт.',big:''});
   qs.slice(0,4).forEach(o=>T.push({e:'✂️',a:'cut',t:`Закройте «${o.l.name}»`,x:`Доплатите ${fmt(o.l.balance)} сверх графика — и этот платёж исчезнет. Иначе платить ещё ${mTxt(o.n)}.`,big:`−${fmt(o.l.payment)} в месяц`}));
   if(qs.length>1){const k=Math.min(3,qs.length),A=qs.slice(0,k);T.splice(2,0,{e:'🚀',a:'rocket',t:`${k} ${plur(k,'кредит','кредита','кредитов')} одним рывком`,x:`${A.map(o=>'«'+o.l.name+'»').join(', ')}. Всего доплатить ${fmt(A.reduce((s,o)=>s+o.l.balance,0))}.`,big:`−${fmt(A.reduce((s,o)=>s+o.l.payment,0))} в месяц`})}
   const P=payPlan(12);for(let i=1;i<P.length;i++){const ls=P[i].rows.filter(r=>r.last);if(ls.length){const fr=ls.reduce((s,r)=>s+r.l.payment,0);T.push({e:'🎯',a:'target',t:`${MN[+P[i].ym.slice(5)-1]}: ${ls.length>1?'закроются '+ls.length+' '+plur(ls.length,'кредит','кредита','кредитов'):'закроется «'+ls[0].l.name+'»'}`,x:'Освободившиеся деньги не тратьте — направьте на следующий кредит. Так долг тает всё быстрее.',big:`+${fmt(fr)} свободно`});break}}
@@ -534,7 +535,7 @@ function tipsPay(){
 function avOrder(){return S.loans.filter(l=>l.balance>0&&(l.rate||0)>0&&l.payment>0).sort((a,b)=>Math.abs((a.rate||0)-(b.rate||0))<=2?a.balance-b.balance:(b.rate||0)-(a.rate||0))}
 function tipsInt(){
   const T=[],A=avOrder();if(!A.length)return T;
-  T.push({e:'🏔️',a:'pct',t:'Цель: меньше переплатить',x:'Метод «лавины»: все свободные деньги — в кредит с самой высокой ставкой, остальные — строго по графику. Рассрочки 0% досрочно гасить невыгодно по процентам.',big:''});
+  T.push({e:'🏔️',a:'pct',t:'Метод лавины',sub:'Цель: меньше переплатить',x:'Все свободные деньги — в кредит с самой высокой ставкой, остальные — строго по графику. Рассрочки 0% досрочно гасить невыгодно по процентам.',big:''});
   T.push({e:'📋',a:'list',t:'Порядок досрочного погашения',x:A.slice(0,6).map((l,i)=>`${i+1}. ${l.name} — ${String(l.rate).replace('.',',')}%`).join('\n'),big:''});
   const b=sim(0,'aval',true);
   [50000,100000].forEach(ex=>{const p=sim(ex,'aval',true);if(!b.stuck&&!p.stuck&&b.int-p.int>1000)T.push({e:ex>50000?'💪':'👍',a:'cal',t:`+${fmt(ex)} в месяц сверху`,x:`Если каждый месяц добавлять ${fmt(ex)} к платежам и направлять их по порядку выше — без долгов на ${mTxt(Math.max(0,b.m-p.m))} раньше (${afterMonths(p.m)}).`,big:`экономия ≈ ${fmt(b.int-p.int)}`})});
@@ -557,14 +558,15 @@ function tipsList(){return [...tipsNow(),...tipsPay(),...tipsInt()]}
 function tipsBtn(){return S.loans.some(l=>l.balance>0)||tipsNow().length?`<button class="tipbtn" data-tips aria-label="Открыть советы"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#ffd43b" stroke="#c77800"/></svg><span>Советы</span></button>`:''}
 function tipsSheet(g){
   g=g||S.tg||(tipsNow().length?'now':'pay');S.tg=g;
-  const G={now:['Сейчас',tipsNow()],pay:['Снизить платёж',tipsPay()],int:['Меньше процентов',tipsInt()],gen:['Полезное',TIPS_GEN]};
+  const G={now:['Сейчас',tipsNow()],pay:['❄️ Метод снежного кома',tipsPay()],int:['🏔️ Метод лавины',tipsInt()],gen:['Полезное',TIPS_GEN]};
   const keys=Object.keys(G).filter(k=>G[k][1].length);if(!keys.includes(g)){g=keys[0];S.tg=g}
   const T=G[g][1];
   open(`<h3><span>💡 Советы</span><button class="x" aria-label="Закрыть">×</button></h3>
    <div class="tseg">${keys.map(k=>`<button data-tg="${k}" class="${k===g?'on':''}">${G[k][0]}</button>`).join('')}</div>
-   <div class="tcar" id="tcar">${T.map((t,i)=>`<div class="tcard"><div class="tpic">${art(t.a,GC[g])}</div><b class="tt">${esc(t.t)}</b><p style="white-space:pre-line">${esc(t.x)}</p>${t.big?`<div class="tb">${esc(t.big)}</div>`:''}<p class="lbl" style="margin:auto 0 0">${i+1} из ${T.length}${i<T.length-1?' · листайте →':''}</p></div>`).join('')}</div>
+   <div class="tcar" id="tcar">${T.map((t,i)=>`<div class="tcard"><div class="tpic">${art(t.a,GC[g])}</div><b class="tt">${esc(t.t)}</b>${t.sub?`<b style="color:${GC[g]};font-size:16px">${esc(t.sub)}</b>`:''}<p style="white-space:pre-line">${esc(t.x)}</p>${t.big?`<div class="tb">${esc(t.big)}</div>`:''}<p class="lbl" style="margin:auto 0 0">${i+1} из ${T.length}${i<T.length-1?' · листайте →':''}</p></div>`).join('')}</div>
    <div class="tdots">${T.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
    <p class="lbl" style="text-align:center;margin:6px 0 0">Цифры считаются по вашим данным. Сначала — текущие платежи и запас.</p>`);
+  const so=sh.querySelector('.tseg .on');if(so&&so.parentNode)so.parentNode.scrollLeft=so.offsetLeft-16;
   const c=$('#tcar');if(c)c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/c.clientWidth);sh.querySelectorAll('.tdots i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
 }
 function quickWins(){
@@ -806,7 +808,8 @@ function settingsForm(){
    <h2 style="margin-top:22px">Копия данных</h2><p class="lbl">Данные хранятся в телефоне и на вашем Google Диске (папка «Мои финансы»). Дополнительно можно сохранить копию-файл: «Сохранить копию» → в меню выберите Google Диск (или «Сохранить в Файлы» → Google Диск).${lastBk()?' Последняя копия: '+new Date(lastBk()).toLocaleDateString('ru-RU')+'.':''}</p>
    <button class="btn primary" data-bk style="width:100%;margin-top:8px">Сохранить копию</button>
    <label class="btn" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center">Восстановить из копии<input type="file" id="rsIn" accept=".json,application/json" hidden></label>
-   <p class="lbl" id="rsOut" style="margin-top:6px">Восстановление заменит текущие данные на данные из файла.</p>`);
+   <p class="lbl" id="rsOut" style="margin-top:6px">Восстановление заменит текущие данные на данные из файла.</p>
+   <p class="lbl" style="margin-top:22px;text-align:center">Версия приложения: ${APPV}</p>`);
 }
 const BK='fin-lastBackup';
 const lastBk=()=>{try{return +localStorage.getItem(BK)||0}catch(e){return 0}};

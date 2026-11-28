@@ -85,6 +85,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .tseg button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;cursor:pointer;color:var(--mute)}.tseg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tpic{margin:-18px -18px 4px;border-radius:18px 18px 0 0;padding:10px 0 2px;display:flex;justify-content:center}.tart{width:150px;height:112px;color:var(--ink)}
 .tdots{display:flex;justify-content:center;gap:6px;margin-top:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--ink)}
+.tipbtn.hdr{height:44px;padding:2px 9px;border-radius:12px;gap:0;font-size:11px;justify-content:center}
 .hidebar{display:flex;justify-content:center;margin:-8px 0 8px}.hidebtn{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}.hidebtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
@@ -151,7 +152,7 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Мои финансы</h1><button class="icon" id="gear" aria-label="Настройки">⚙</button></header>
+  <header><h1>Мои финансы</h1><button class="tipbtn hdr" id="tipsTop" aria-label="Советы"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#ffd43b" stroke="#c77800"/></svg><span>Советы</span></button><button class="icon" id="gear" aria-label="Настройки">⚙</button></header>
   <div class="hidebar"><button id="hideBtn" class="hidebtn"></button></div>
   <div class="sync" id="sync"></div>
   <div class="note" id="note"></div>
@@ -297,9 +298,9 @@ const isoOf=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${pad(d.getMonth
 function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filter(t=>(t.ts||0)>a.at&&t.d>=aiso).reduce((s,t)=>{const fr=t.acc||first;if(t.t==='x')return s+(fr===a.id?-t.a:0)+(t.to===a.id?t.a:0);return fr===a.id?s+(t.t==='i'?t.a:-t.a):s},0)}
 function cashCard(){
   const L=accs();
-  if(!L.length)return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2>Деньги сейчас</h2>${tipsBtn()}</div><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
+  if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
   const tot=L.reduce((s,a)=>s+accBal(a),0);
-  return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><p class="lbl">Деньги сейчас, всего</p><div class="hero ${tot<0?'neg':''}">${fmt(tot)}</div></div>${tipsBtn()}</div>
+  return`<div class="card"><p class="lbl">Деньги сейчас, всего</p><div class="hero ${tot<0?'neg':''}">${fmt(tot)}</div>
    ${L.map(a=>{const v=accBal(a);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>сверено ${new Date(a.at).toLocaleDateString('ru-RU')} · нажмите, чтобы сверить</small></div><span class="amt ${v<0?'neg':''}">${fmt(v)}</span></div>`}).join('')}
    <button class="btn sm" data-accnew style="margin-top:8px">+ Счёт</button></div>`;
 }
@@ -433,7 +434,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=21;
+const APPV=23;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -600,7 +601,7 @@ function quickWins(){
 }
 function debts(){
   const d=totalDebt(),mp=S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(l.payment||0),0),pp=payPlan(1)[0]||{due:0,paid:0};
-  return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><p class="lbl">Общий долг</p><div class="hero">${fmt(d)}</div></div>${tipsBtn()}</div>
+  return`<div class="card"><p class="lbl">Общий долг</p><div class="hero">${fmt(d)}</div>
    <div class="two"><div><p class="lbl">В этом месяце по графику</p><b>${fmt(pp.due)}</b><small style="display:block;font-size:13px;color:${pp.paid>=pp.due-1&&pp.due?'var(--good)':'var(--mute)'}">${pp.paid>=pp.due-1&&pp.due?'✓ всё оплачено'+(pp.paid-pp.due>1?' и +'+fmt(pp.paid-pp.due)+' сверху':''):'оплачено '+fmt(pp.paid)}</small></div><div><p class="lbl">Кредитов</p><b>${S.loans.filter(l=>l.balance>0).length}</b><small style="display:block;font-size:13px;color:var(--mute)">все платежи ${fmt(mp)}/мес</small></div></div></div>
   ${payCal()}
   <div class="card"><h2>Мои кредиты и долги</h2>${S.loans.length?S.loans.map(l=>`<div class="loan"><div class="top"><div><b>${esc(l.name)}</b>${l.lender?`<small style="display:block;color:var(--mute);font-size:13px">${esc(l.lender)}</small>`:''}</div><div class="bal">${l.balance>0?fmt(l.balance):'<span class="paid">✓ погашен</span>'}</div></div>
@@ -614,17 +615,18 @@ const cellOf=(t,i)=>(t.m&&t.m[i])||{c:0,p:0};
 const taxOwe=t=>(t.m||[]).reduce((s,x)=>s+Math.max(0,(x&&x.c||0)-(x&&x.p||0)),0);
 const taxOweAll=y=>taxRows(y).reduce((s,t)=>s+taxOwe(t),0);
 function taxCard(y){
-  const rows=taxRows(y);if(!rows.length)return'';
+  const rows=taxRows(y),add=`<button class="btn" data-taxnew="${esc(y)}" style="width:100%;margin-top:12px">+ Добавить налог</button>`;
+  if(!rows.length)return`<div class="card"><h2>Налоги и взносы ${esc(y)}</h2><p class="empty">Добавьте налоги и взносы, которые нужно платить: название, КНП и сумму. Потом отмечайте оплату по месяцам.</p>${add}</div>`;
   const owe=rows.reduce((s,t)=>s+taxOwe(t),0),ch=rows.reduce((s,t)=>s+(t.m||[]).reduce((a,x)=>a+(x&&x.c||0),0),0),pd=rows.reduce((s,t)=>s+(t.m||[]).reduce((a,x)=>a+(x&&x.p||0),0),0);
   return`<div class="card"><h2>Налоги и взносы ${esc(y)} по месяцам</h2>
    <div class="two" style="margin-top:0"><div><p class="lbl">Не оплачено</p><b class="${owe?'neg':'pos'}">${fmt(owe)}</b></div><div><p class="lbl">Оплачено из начисленного</p><b>${fmt(pd)}</b><small style="display:block;color:var(--mute);font-size:13px">из ${fmt(ch)}</small></div></div>
    ${owe?'<p class="lbl" style="margin:8px 0 0">На неоплаченные суммы каждый день начисляется пеня.</p>':''}
    ${rows.map(t=>{const o=taxOwe(t),dueM=(t.m||[]).map((x,i)=>x&&x.c>(x.p||0)?i:-1).filter(i=>i>=0);
-     return`<div class="loan"><div class="top"><div><b>${esc(t.short||t.name)}</b><small style="display:block;color:var(--mute);font-size:13px">${esc(t.name)}${t.knp?` · КНП ${esc(t.knp)}`:''}${t.pknp?`, пеня ${esc(t.pknp)}`:''}</small></div><div class="bal" style="font-size:19px;${o?'color:var(--acc)':''}">${o?fmt(o):'<span class="paid">✓ всё оплачено</span>'}</div></div>
+     return`<div class="loan"><div class="top"><div data-taxed="${esc(t.id)}" style="cursor:pointer"><b>${esc(t.short||t.name)} <span style="color:var(--mute);font-weight:400;font-size:14px">✎</span></b><small style="display:block;color:var(--mute);font-size:13px">${esc(t.name)}${t.knp?` · КНП ${esc(t.knp)}`:''}${t.pknp?`, пеня ${esc(t.pknp)}`:''}</small></div><div class="bal" style="font-size:19px;${o?'color:var(--acc)':''}">${o?fmt(o):'<span class="paid">✓ всё оплачено</span>'}</div></div>
      <div class="mgrid">${MS3.map((m,i)=>{const x=cellOf(t,i),cls=!x.c?'':x.p>=x.c?'paid':x.p>0?'part':'due';return`<button class="mc ${cls}" data-tc="${esc(t.id)}|${i}" aria-label="${esc(t.short||t.name)} ${m}">${m}</button>`}).join('')}</div>
      ${dueM.length?`<p class="lbl" style="margin:0">Не оплачено: ${dueM.map(i=>MS3[i]).join(', ')} (${dueM.length} мес.)</p>`:''}</div>`}).join('')}
    <div class="legend2" style="margin-top:10px"><span><i style="background:var(--good)"></i>оплачено</span><span><i style="background:var(--acc)"></i>не оплачено</span><span><i style="background:var(--soft);border:1px solid var(--line)"></i>не начислено</span></div>
-   <p class="lbl" style="margin-top:8px">Нажмите на месяц, чтобы отметить оплату или изменить сумму.</p></div>`;
+   <p class="lbl" style="margin-top:8px">Нажмите на месяц, чтобы отметить оплату или изменить сумму. Нажмите на название, чтобы изменить или удалить налог.</p>${add}</div>`;
 }
 function taxForm(id,i){
   const t=S.taxes.find(x=>x.id===id);if(!t)return;const x=cellOf(t,i);F={taxId:id,ti:i,del:false};
@@ -646,6 +648,28 @@ function saveTaxCell(){
     (S.months[ymOf(todayISO)]||(S.months[ymOf(todayISO)]=[])).push(tx);saveMonth(ymOf(todayISO))}
   close();render();
 }
+function taxEdit(id,y){
+  const t=S.taxes.find(x=>x.id===id);F={taxId:id||null,taxY:y||(t&&t.year)||S.cur.slice(0,4),per:'m',del:false};
+  open(`<h3><span>${t?'Изменить налог':'Новый налог или взнос'}</span><span class="hb"><button class="btn sm primary" data-do="txS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
+   <label class="f">Название<input id="txN" value="${esc(t?t.name:'')}" placeholder="Например: Налог на имущество, ОСМС"></label>
+   <label class="f">Коротко (для списка)<input id="txSh" value="${esc(t?t.short||'':'')}" placeholder="необязательно, например: Имущество"></label>
+   <div class="grid2"><label class="f">КНП<input id="txK" inputmode="numeric" value="${esc(t?t.knp||'':'')}" placeholder="необязательно"></label><label class="f">КНП пени<input id="txP" inputmode="numeric" value="${esc(t?t.pknp||'':'')}" placeholder="необязательно"></label></div>
+   ${t?'':`<label class="f">Сумма к оплате, ₸<input id="txA" inputmode="decimal" placeholder="0 — заполните позже по месяцам"></label>
+   <p class="lbl" style="margin:0 0 6px">Как часто платить</p><div class="seg s3" id="txPer"><button data-txper="m" class="on">Ежемесячно</button><button data-txper="q">Квартал</button><button data-txper="y">Раз в год</button></div>
+   <label class="f" id="txMw" style="display:none">Месяц оплаты<select id="txM">${MN.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select></label>`}
+   <p class="ferr" id="txErr"></p>
+   <div class="acts">${t?'<button class="btn danger" id="txD">Удалить</button>':''}<button class="btn primary" id="txS">Сохранить</button></div>`);
+}
+function saveTaxEdit(){
+  const nm=$('#txN').value.trim();if(!nm){$('#txErr').textContent='Впишите название налога';$('#txN').focus();return}
+  const base={name:nm.slice(0,60),short:$('#txSh').value.trim().slice(0,20),knp:$('#txK').value.trim().slice(0,6),pknp:$('#txP').value.trim().slice(0,6),u:Date.now()};
+  if(F.taxId){Object.assign(S.taxes.find(x=>x.id===F.taxId),base)}
+  else{const a=num($('#txA').value),mi=+($('#txM')?$('#txM').value:0),m=Array.from({length:12},(_,i)=>({c:a&&(F.per==='m'||(F.per==='q'&&i%3===2)||(F.per==='y'&&i===mi))?a:0,p:0}));
+    S.taxes.push({id:'tax-'+uidGen(),year:+F.taxY,...base,m})}
+  saveTaxes();close();render();
+}
+function delTaxEdit(){const b=$('#txD');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}
+  S.del[F.taxId]=Date.now();saveDel();S.taxes=S.taxes.filter(x=>x.id!==F.taxId);saveTaxes();close();render()}
 function pays(){
   const y=S.cur.slice(0,4),yt=yearTx(y),avg=S.bills.reduce((s,b)=>s+avgBill(b),0);
   const tax=yt.filter(t=>t.t==='e'&&t.c==='Налоги и взносы'),taxSum=tax.reduce((s,t)=>s+t.a,0);
@@ -855,6 +879,7 @@ function csv(){const rows=[['Дата','Тип','Категория','Сумма
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();scrollTo(0,0)}});
 $('#fab').addEventListener('click',()=>txForm());
 $('#gear').addEventListener('click',settingsForm);
+$('#tipsTop').addEventListener('click',()=>tipsSheet());
 $('#hideBtn').addEventListener('click',()=>{HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(e){}render()});
 $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-bk]')){backup();return}
@@ -879,6 +904,8 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-jargoal]')){jarGoalForm();return}
   const ac=e.target.closest('[data-acc]');if(ac){accForm(ac.dataset.acc);return}
   if(e.target.closest('[data-accnew]')){accForm();return}
+  const tn=e.target.closest('[data-taxnew]');if(tn){taxEdit(null,tn.dataset.taxnew);return}
+  const te=e.target.closest('[data-taxed]');if(te){taxEdit(te.dataset.taxed);return}
   const tc=e.target.closest('[data-tc]');if(tc){const[a,b]=tc.dataset.tc.split('|');taxForm(a,+b);return}
   const pb=e.target.closest('[data-paybill]');if(pb){payBill(pb.dataset.paybill);return}
   const bb=e.target.closest('[data-bill]');if(bb){billForm(bb.dataset.bill);return}
@@ -914,6 +941,9 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#jgS')){const v=Math.round(num($('#jgA').value));if(v>0){S.settings.jarGoal=v;saveSettings()}close();render();return}
   if(e.target.closest('#tFull')){$('#tP').value=$('#tC').value;return}
   if(e.target.closest('#bDel'))return delBill();
+  if(e.target.closest('#txS'))return saveTaxEdit();
+  if(e.target.closest('#txD'))return delTaxEdit();
+  const tp=e.target.closest('[data-txper]');if(tp){F.per=tp.dataset.txper;sh.querySelectorAll('[data-txper]').forEach(b=>b.classList.toggle('on',b===tp));$('#txMw').style.display=F.per==='y'?'':'none';return}
   const rm=e.target.closest('[data-rm]');if(rm){const k=rm.dataset.rm;S.settings[k]=S.settings[k].filter(c=>c!==rm.dataset.c);saveSettings();settingsForm();return}
   const ad=e.target.closest('[data-add]');if(ad){const k=ad.dataset.add,inp=$(k==='exp'?'#nE':'#nI'),v=inp.value.trim().slice(0,40);if(v&&!S.settings[k].includes(v)){S.settings[k]=[...S.settings[k].filter(c=>c!=='Другое'),v,...(S.settings[k].includes('Другое')?['Другое']:[])];saveSettings()}settingsForm();return}
   const bk=e.target.closest('[data-bk]');if(bk){backup(bk);return}

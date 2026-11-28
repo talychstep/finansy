@@ -60,6 +60,8 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .lrow .grow{flex:1}.lrow .bar{margin-top:5px}
 .pwrap{position:relative;max-width:330px;margin:6px auto 4px;padding-top:46px}
 .ptip{position:absolute;top:0;left:50%;transform:translateX(-50%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:6px 12px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;z-index:2}
+.bwrap{position:relative;padding-top:40px}.bwrap .ptip{top:0}
+.dops .row:first-of-type{border-top:1px solid var(--line)}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
@@ -311,6 +313,8 @@ function home(){
 const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const txTime=t=>t.tm||(t.ts&&t.src!=='claude'?hm(t.ts):'');
 const txOrd=(a,b)=>b.d.localeCompare(a.d)||(txTime(b)||'').localeCompare(txTime(a)||'')||(b.ts||0)-(a.ts||0);
+const plOp=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'операция':a>=2&&a<=4&&(b<12||b>14)?'операции':'операций'};
+const opRow=t=>`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer;padding:8px 0">${icon(t.c,'sm')}<div class="grow">${esc(t.c)}${t.n||txTime(t)?`<small>${[txTime(t),t.n?esc(t.n):''].filter(Boolean).join(' · ')}</small>`:''}</div><span class="amt ${t.t==='i'?'pos':''}">${t.t==='i'?'+':'−'}${fmt(t.a)}</span></div>`;
 const limCol=r=>r>1?'var(--acc)':r>=.8?'#e08e0b':'var(--good)';
 const isJm=t=>(t.t==='e'&&t.c===JAR_IN)||(t.t==='i'&&t.c===JAR_OUT);
 function ana(){
@@ -324,9 +328,15 @@ function ana(){
     const day=Array(nd).fill(0);tx.forEach(t=>{const d=+t.d.slice(8,10);if(d>=1&&d<=nd)day[d-1]+=t.a});
     const W=340,H=170,L=6,Rr=40,T=10,B=22,mx=Math.max(...day)||1,bw=(W-L-Rr)/nd,Y=v=>T+(H-T-B)*(1-v/mx);
     let g='';[0,.5,1].forEach(f=>{const yy=Y(mx*f);g+=`<line x1="${L}" x2="${W-Rr}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${W-Rr+4}" y="${yy+4}" font-size="10" fill="var(--mute)">${f?short(mx*f):'0'}</text>`});
-    day.forEach((v,i)=>{if(v)g+=`<rect x="${(L+i*bw+bw*.15).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw*.7).toFixed(1)}" height="${(H-B-Y(v)).toFixed(1)}" rx="2" fill="${md==='e'?'var(--acc)':'var(--good)'}"/>`});
+    const sd=S.pd&&day[S.pd-1]?S.pd:0;
+    day.forEach((v,i)=>{if(v)g+=`<rect x="${(L+i*bw+bw*.15).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw*.7).toFixed(1)}" height="${(H-B-Y(v)).toFixed(1)}" rx="2" fill="${md==='e'?'var(--acc)':'var(--good)'}" opacity="${!sd||sd===i+1?1:.35}" pointer-events="none"/>`;
+      if(v)g+=`<rect data-day="${i+1}" x="${(L+i*bw-bw*.3).toFixed(1)}" y="${T}" width="${(bw*1.6).toFixed(1)}" height="${H-T-B+12}" fill="transparent" style="cursor:pointer"/>`});
+    if(sd)g+=`<line x1="${(L+(sd-.5)*bw).toFixed(1)}" x2="${(L+(sd-.5)*bw).toFixed(1)}" y1="${T-4}" y2="${Y(day[sd-1]).toFixed(1)}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 2"/>`;
     [1,5,10,15,20,25,nd].forEach(d=>{g+=`<text x="${(L+(d-.5)*bw).toFixed(1)}" y="${H-6}" font-size="10" text-anchor="middle" fill="var(--mute)">${d}</text>`});
-    fig=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${md==='e'?'Расходы':'Доходы'} по дням">${g}</svg>`;
+    const dIso=sd?`${S.cur}-${pad(sd)}`:'',dTx=sd?tx.filter(t=>t.d===dIso).sort(txOrd):[];
+    fig=`<div class="bwrap">${sd?`<div class="ptip"><b>${dayLabel(dIso)}</b> · ${md==='e'?'потрачено':'получено'} <b style="color:${md==='e'?'var(--acc)':'var(--good)'}">${fmt(day[sd-1])}</b></div>`:`<p class="lbl" style="text-align:center;margin:0;line-height:30px">Нажмите на столбик, чтобы увидеть день</p>`}
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${md==='e'?'Расходы':'Доходы'} по дням">${g}</svg></div>
+      ${sd?`<div class="dops"><p class="lbl" style="margin:6px 0 2px">${dayLabel(dIso)}: ${dTx.length} ${plOp(dTx.length)}</p>${dTx.map(opRow).join('')}</div>`:''}`;
   }else{
     const RK=['#7048e8','#f76707','#1c7ed6','#2f9e44','#e64980','#f59f00','#0c8599'],top=cats.slice(0,7),rest=cats.slice(7).reduce((s,[,v])=>s+v,0);if(rest)top.push(['Остальное',rest]);
     const cx=150,cy=150,r=96,SW=58,C=2*Math.PI*r,sel=S.ps==null?-1:Math.min(S.ps,top.length-1);let off=0,g='',ins='',tip='';
@@ -342,7 +352,8 @@ function ana(){
       <text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="12" fill="var(--mute)">${md==='e'?'расходы':'доходы'} за месяц</text></svg>${tip}</div>
       <p class="lbl" style="text-align:center;margin:0">${sel<0?'Нажмите на кусочек, чтобы увидеть, что это':'Нажмите ещё раз, чтобы скрыть'}</p>`;
   }
-  const list=cats.map(([c,v],k)=>`<div class="lrow" ${vw==='pie'?`data-seg="${Math.min(k,7)}"`:md==='e'?`data-lim="${esc(c)}"`:''}>${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${vw==='pie'?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${k<7?['#7048e8','#f76707','#1c7ed6','#2f9e44','#e64980','#f59f00','#0c8599'][k]:'var(--mute)'};margin-right:6px"></i>`:''}${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${Math.round(v/tot*100)}%</small></span></div></div></div>`).join('');
+  const cnt={};tx.forEach(t=>cnt[t.c]=(cnt[t.c]||0)+1);
+  const list=cats.map(([c,v],k)=>`<div class="lrow" data-pc="${esc(c)}" ${vw==='pie'?`data-seg="${Math.min(k,7)}"`:''}>${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${vw==='pie'?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${k<7?['#7048e8','#f76707','#1c7ed6','#2f9e44','#e64980','#f59f00','#0c8599'][k]:'var(--mute)'};margin-right:6px"></i>`:''}${esc(c)}<small style="display:block;color:var(--mute);font-size:12px">${cnt[c]} ${plOp(cnt[c])}</small></span><span class="amt">${fmt(v)}<small style="display:block;font-size:12px">${Math.round(v/tot*100)}%</small></span></div></div><span style="color:var(--mute);font-size:18px;transform:rotate(${S.pc===c?90:0}deg);transition:transform .15s">›</span></div>${S.pc===c?`<div class="dops" style="padding-left:38px">${tx.filter(t=>t.c===c).sort(txOrd).map(t=>opRow(t).replace(icon(t.c,'sm'),'').replace('>'+esc(t.c)+(t.n||txTime(t)?'<small>':''),'>'+dayLabel(t.d)+(t.n||txTime(t)?'<small>':''))).join('')}</div>`:''}`).join('');
   let lim='';
   if(md==='e'){const LM=lims(),ks=S.settings.exp.filter(c=>c!==JAR_IN&&(LM[c]||by[c]));const lt=Object.values(LM).reduce((s,v)=>s+v,0),ls=Object.keys(LM).reduce((s,c)=>s+(by[c]||0),0);
     lim=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 style="margin:0">Лимиты на месяц</h2>${lt?`<span class="amt">${fmt(ls)} <small style="display:inline">из ${fmt(lt)}</small></span>`:''}</div>
@@ -354,7 +365,16 @@ function ana(){
    <div class="vt"><button data-av="bar" class="${vw==='bar'?'on':''}">По дням</button><button data-av="pie" class="${vw==='pie'?'on':''}">Доли</button></div></div>
    ${fig}
    <div class="two"><div><p class="lbl">Прошлый месяц</p><b>${prev?fmt(prev):'—'}</b></div><div><p class="lbl">В среднем в день</p><b>${fmt(tot/Math.max(1,el))}</b></div></div></div>
-   ${cats.length?`<div class="card"><h2>По категориям</h2>${list}</div>`:''}${lim}`;
+   ${cats.length?`<div class="card"><h2>По категориям</h2>${list}</div>`:''}${lim}${flow()}`;
+}
+function flow(){
+  const L=txOf(S.cur).filter(t=>!isJm(t)),inc=L.filter(t=>t.t==='i').reduce((s,t)=>s+t.a,0),exp=L.filter(t=>t.t==='e').reduce((s,t)=>s+t.a,0),bal=inc-exp,mx=Math.max(inc,exp)||1;
+  const P=txOf(shiftYm(S.cur,-1)).filter(t=>!isJm(t)),pb=P.filter(t=>t.t==='i').reduce((s,t)=>s+t.a,0)-P.filter(t=>t.t==='e').reduce((s,t)=>s+t.a,0);
+  const jn=txOf(S.cur).filter(isJm).reduce((s,t)=>s+(t.t==='e'?t.a:-t.a),0);
+  const bar=(lbl,v,col)=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${lbl}</span><b style="color:${col}">${fmt(v)}</b></div><div class="bar" style="height:10px"><i style="width:${(v/mx*100).toFixed(1)}%;background:${col}"></i></div></div>`;
+  return`<div class="card"><h2>Денежный поток</h2>${bar('Доходы',inc,'var(--good)')}${bar('Расходы',exp,'var(--acc)')}
+   <div class="row" style="border-top:1px solid var(--line);margin-top:6px"><div class="grow"><b>Баланс</b><small>доходы минус расходы${P.length?' · прошлый месяц: '+(pb>0?'+':'')+fmt(pb):''}</small></div><span class="amt ${bal<0?'neg':'pos'}" style="font-size:20px">${bal>0?'+':''}${fmt(bal)}</span></div>
+   ${jn?`<p class="lbl" style="margin:4px 0 0">${jn>0?'Отложено в запас':'Взято из запаса'}: ${fmt(Math.abs(jn))} (не входит в доходы и расходы)</p>`:''}</div>`;
 }
 function limitForm(c){
   const L=lims();F={limCat:c||''};
@@ -631,12 +651,14 @@ $('#fab').addEventListener('click',()=>txForm());
 $('#gear').addEventListener('click',settingsForm);
 $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-bk]')){backup();return}
-  const am=e.target.closest('[data-am]');if(am){S.am=am.dataset.am;S.ps=null;render();return}
+  const am=e.target.closest('[data-am]');if(am){S.am=am.dataset.am;S.ps=S.pd=S.pc=null;render();return}
   const av=e.target.closest('[data-av]');if(av){S.av=av.dataset.av;render();return}
+  const dd=e.target.closest('[data-day]');if(dd){const k=+dd.dataset.day;S.pd=S.pd===k?null:k;render();return}
+  const pc=e.target.closest('[data-pc]');if(pc&&!e.target.closest('.dops')){const c=pc.dataset.pc;S.pc=S.pc===c?null:c;if(pc.dataset.seg!=null)S.ps=+pc.dataset.seg;render();return}
   const sg=e.target.closest('[data-seg]');if(sg){const k=+sg.dataset.seg;S.ps=(S.ps===k&&!sg.classList.contains('lrow'))?null:k;const fromList=sg.classList.contains('lrow');render();if(fromList){const c=$('.chart');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}return}
   const lm=e.target.closest('[data-lim]');if(lm){limitForm(lm.dataset.lim);return}
   if(e.target.closest('[data-limnew]')){limitForm();return}
-  const m=e.target.closest('[data-m]');if(m){S.cur=shiftYm(S.cur,+m.dataset.m);render();return}
+  const m=e.target.closest('[data-m]');if(m){S.cur=shiftYm(S.cur,+m.dataset.m);S.pd=S.pc=S.ps=null;render();return}
   const p=e.target.closest('[data-pay]');if(p){payForm(p.dataset.pay);return}
   const l=e.target.closest('[data-loan]');if(l){loanForm(l.dataset.loan);return}
   if(e.target.closest('#addLoan')){loanForm();return}

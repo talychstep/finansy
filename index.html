@@ -547,8 +547,9 @@ function saveTx0(){
   const d=$('#fD').value||todayISO,ym=ymOf(d),isLoan=F.t==='e'&&F.c==='Кредиты';
   const loan=isLoan?($('#fLs')?.value||''):'',p=loan?num($('#fP')?.value):0;
   let touched=false;
-  if(F.id){const o=findTx(F.id);if(o){if(o.t.loan&&o.t.p){applyP(o.t.loan,o.t.p,1);touched=true}S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==F.id);saveMonth(o.ym)}}
-  const tx={id:F.id||uidGen(),t:F.t,a,c:F.t==='x'?'Перевод':F.c,d,n:$('#fN').value.trim(),ts:Date.now()};if(F.acc)tx.acc=F.acc;if(F.t==='x')tx.to=F.to;
+  let old=null;
+  if(F.id){const o=findTx(F.id);if(o){old=o.t;if(o.t.loan&&o.t.p){applyP(o.t.loan,o.t.p,1);touched=true}S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==F.id);saveMonth(o.ym)}}
+  const tx={id:F.id||uidGen(),t:F.t,a,c:F.t==='x'?'Перевод':F.c,d,n:$('#fN').value.trim(),ts:old&&old.ts?old.ts:Date.now()};if(old){tx.u=Date.now();if(old.src)tx.src=old.src}if(F.acc)tx.acc=F.acc;if(F.t==='x')tx.to=F.to;
   const tmv=($('#fTm')?.value||'').slice(0,5);if(/^\d\d:\d\d$/.test(tmv))tx.tm=tmv;
   if(loan){tx.loan=loan;tx.p=p;applyP(loan,p,-1);touched=true}
   if(F.bill&&F.t==='e')tx.bill=F.bill;

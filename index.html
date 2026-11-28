@@ -72,6 +72,15 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .chip.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}.chip.part{background:#e08e0b22;color:#c77800}
 .chip.due{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}.chip.fut{background:var(--soft);color:var(--mute)}
 .tip{border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:color-mix(in srgb,var(--good) 6%,var(--panel))}
+.need{background:var(--soft);border-radius:12px;padding:12px;margin:8px 0 0}
+.nl{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:15px}.nl small{display:block;font-size:12px;color:var(--mute)}.nl small a{color:var(--acc)}
+.tipbtn{border:1px solid color-mix(in srgb,#f59f00 55%,var(--line));background:color-mix(in srgb,#f59f00 14%,var(--panel));color:var(--ink);border-radius:18px;height:34px;padding:0 12px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.tipbtn b{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#f59f00;color:#fff;font-size:12px;margin-left:4px}
+.tcar{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tcar::-webkit-scrollbar{display:none}
+.tcard{flex:0 0 calc(100% - 8px);scroll-snap-align:center;background:var(--soft);border-radius:18px;padding:18px;min-height:260px;display:flex;flex-direction:column;gap:8px}
+.te{font-size:34px;line-height:1}.tt{font-size:19px;line-height:1.3}.tcard p{margin:0;color:var(--mute);font-size:15px}
+.tb{font-size:26px;font-weight:700;color:var(--good);margin-top:4px}
+.tdots{display:flex;justify-content:center;gap:6px;margin-top:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--ink)}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
@@ -313,7 +322,7 @@ function home(){
   return bkBanner()+cashCard()+monthNav()+`
   <div class="card"><p class="lbl">Доходы минус расходы за месяц</p><div class="hero ${bal<0?'neg':''}">${bal>0?'+':''}${fmt(bal)}</div>
    <div class="two"><div><p class="lbl">Доходы</p><b class="pos">${fmt(inc)}</b></div><div><p class="lbl">Расходы</p><b>${fmt(exp)}</b></div></div>${jn?`<p class="lbl" style="margin-top:8px">${jn>0?'Отложено в запас':'Взято из запаса'} за месяц: ${fmt(Math.abs(jn))}</p>`:''}</div>
-  ${jarCard()}
+  ${tipsBtn()?`<div style="margin:-2px 0 12px">${tipsBtn()}</div>`:''}${jarCard()}
   <div class="card"><h2>Обязательные платежи месяца</h2>${pay.length?`<p class="lbl" style="margin:-4px 0 6px">Всего ${fmt(due)} · осталось оплатить <b style="color:var(--ink)">${fmt(left)}</b></p>`+pay.map(p=>`<div class="row"><div class="grow">${esc(p.name)}<small>${p.day?p.day+' число · ':''}${fmt(p.amt)}</small></div>${p.paid?`<span class="paid">✓ ${fmt(p.paid)}</span>`:`<button class="btn sm" data-${p.k}="${esc(p.id)}">Оплатить</button>`}</div>`).join(''):'<p class="empty">Добавьте кредиты во вкладке «Долги», а алименты, аренду, коммуналку и налоги — во вкладке «Платежи».</p>'}</div>
   <div class="card"><h2>Куда ушли деньги</h2>${cats.length?cats.map(([c,v])=>{const L=lims()[c];return`<div class="row">${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${L?'из '+fmt(L):Math.round(v/exp*100)+'%'}</small></span></div><div class="bar"><i style="width:${(L?Math.min(100,v/L*100):v/max*100).toFixed(1)}%;${L?'background:'+limCol(v/L):''}"></i></div></div></div>`}).join(''):'<p class="empty">Пока нет расходов за этот месяц. Нажмите «+», чтобы записать первый.</p>'}</div>
   <div class="card"><p class="lbl">Общий долг</p><div class="hero" style="font-size:clamp(28px,8vw,36px)">${fmt(debt)}</div>
@@ -417,6 +426,31 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
+const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
+function livingAvg(){
+  if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
+  const cur=ymOf(todayISO),full=[1,2,3].map(k=>shiftYm(cur,-k)).filter(ym=>txOf(ym).length);
+  const sumM=ym=>txOf(ym).filter(t=>t.t==='e'&&!t.bill&&!t.loan&&!NONLIV.includes(t.c)).reduce((s,t)=>s+t.a,0);
+  if(full.length)return{v:full.reduce((s,ym)=>s+sumM(ym),0)/full.length,src:'в среднем за '+full.length+' мес.'};
+  return{v:sumM(cur),src:'по '+MN[+cur.slice(5)-1].toLowerCase().replace(/ь$/,'ю').replace(/й$/,'ю').replace(/т$/,'ту')+' — данных пока мало'};
+}
+function needBlock(m){
+  const[y,mo]=m.ym.split('-').map(Number),bills=S.bills.filter(b=>isDue(b,m.ym)),bs=bills.reduce((s,b)=>s+(b.amount||0),0);
+  const tax=S.taxes.filter(t=>String(t.year)===String(y)).reduce((s,t)=>{const c=cellOf(t,mo-1);return s+Math.max(0,(c.c||0)-(c.p||0))},0);
+  const lv=livingAvg(),tot=m.due+bs+lv.v+tax,qw=quickList()[0];
+  const ln=(ic,t,v,sub)=>`<div class="nl"><span>${ic} ${t}${sub?`<small>${sub}</small>`:''}</span><b>${fmt(v)}</b></div>`;
+  return`<div class="need"><p class="lbl" style="margin:0">Чтобы выйти в ноль в ${MN[mo-1].toLowerCase().replace(/ь$/,'е').replace(/й$/,'е').replace(/т$/,'те')}, нужно заработать примерно</p>
+   <div class="hero" style="font-size:28px;margin:2px 0 6px">${fmt(tot)}</div>
+   ${ln('🏦','Кредиты по графику',m.due)}${bs?ln('🏠',bills.map(b=>esc(b.name)).join(', '),bs):''}${ln('🛒','Обычные расходы',lv.v,`${lv.src} · <a href="#" data-living>изменить</a>`)}${tax?ln('🧾','Налоги и взносы',tax):''}
+   ${qw?`<p class="lbl" style="margin:8px 0 0">💡 Заработаете больше — первые ${fmt(qw.l.balance)} сверху направьте на «${esc(qw.l.name)}»: закроете его, и платёж станет меньше на <b class="pos">${fmt(qw.l.payment)}</b> в месяц.</p>`:''}</div>`;
+}
+function livingForm(){
+  const lv=livingAvg();F={};
+  open(`<h3><span>Обычные расходы в месяц</span><span class="hb"><button class="btn sm primary" data-do="lvS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
+   <input class="big" id="lvA" inputmode="decimal" placeholder="0 ₸" value="${S.settings.living?NF.format(S.settings.living):''}" aria-label="Сумма">
+   <p class="lbl" style="margin:-6px 0 12px">Продукты, такси, кафе, связь, коммуналка и прочее — без кредитов, аренды, алиментов и налогов. Оставьте пустым, и приложение будет считать среднее само (сейчас ${fmt(lv.v)}).</p>
+   <div class="acts"><button class="btn primary" id="lvS">Сохранить</button></div>`);
+}
 function payCal(){
   const n=S.pmN||12,P=payPlan(n);if(!P.length||!P.some(m=>m.due||m.paid))return'';
   let h='',py='';
@@ -437,15 +471,43 @@ function payCal(){
     if(lasts.length)sub.push(`🎉 Последний платёж: ${lasts.join(', ')}`);
     h+=`<div class="pmrow${m.k===0?' now':''}" data-pm="${m.ym}"><div class="pmh"><div><b>${MN[mo-1]}</b>${m.k===0?' <small style="display:inline;color:var(--mute)">сейчас</small>':''} ${st}</div><div class="amt" style="font-size:17px">${fmt(m.due)}</div></div>
       <div class="bar" style="height:8px"><i style="width:${pc.toFixed(1)}%;background:${col}"></i></div>${sub.length?`<small>${sub.join('<br>')}</small>`:''}
-      ${open?`<div class="pmd">${m.rows.map(r=>`<div class="row" style="padding:7px 0"><div class="grow">${esc(r.l.name)}<small>${r.l.day?r.l.day+' число · ':''}${r.last?'последний платёж · ':''}${fmt(r.due)}</small></div>${r.paid>=r.due-1&&r.paid?`<span class="paid">✓ ${fmt(r.paid)}</span>`:r.paid?`<span class="amt" style="color:#e08e0b">${fmt(r.paid)} из ${fmt(r.due)}</span>`:m.k===0?`<button class="btn sm" data-pay="${esc(r.l.id)}">Оплатить</button>`:`<span class="amt" style="color:var(--mute)">${fmt(r.due)}</span>`}</div>`).join('')}</div>`:''}</div>`});
+      ${open?`<div class="pmd">${needBlock(m)}<p class="lbl" data-pml style="margin:10px 0 0;cursor:pointer;color:var(--ink)">${S.pmL?"▾":"▸"} Кредиты по отдельности (${m.rows.length})</p>${(S.pmL?m.rows:[]).map(r=>`<div class="row" style="padding:7px 0"><div class="grow">${esc(r.l.name)}<small>${r.l.day?r.l.day+' число · ':''}${r.last?'последний платёж · ':''}${fmt(r.due)}</small></div>${r.paid>=r.due-1&&r.paid?`<span class="paid">✓ ${fmt(r.paid)}</span>`:r.paid?`<span class="amt" style="color:#e08e0b">${fmt(r.paid)} из ${fmt(r.due)}</span>`:m.k===0?`<button class="btn sm" data-pay="${esc(r.l.id)}">Оплатить</button>`:`<span class="amt" style="color:var(--mute)">${fmt(r.due)}</span>`}</div>`).join('')}</div>`:''}</div>`});
   const end=P.findIndex(m=>m.left<=0.5&&!m.due),fin=P[P.length-1];
   return`<div class="card"><h2>Календарь платежей по кредитам</h2><p class="lbl" style="margin:-4px 0 4px">Сколько нужно платить каждый месяц по графику. Заплатили больше — увидите «сверх графика». Нажмите на месяц, чтобы увидеть по каждому кредиту.</p>${h}
    ${fin.left>0.5?`<button class="btn sm" data-pmmore style="margin-top:12px;width:100%">Показать ещё 12 месяцев</button>`:`<p class="lbl" style="margin-top:12px;text-align:center">🏁 По графику все кредиты будут закрыты к ${afterMonths(P.reduce((a,m,i)=>m.due>0?i:a,0))}</p>`}</div>`;
 }
+function quickList(){return S.loans.filter(l=>l.balance>0&&l.payment>0).map(l=>{const r=(l.rate||0)/1200,B=l.balance,P=l.payment;
+    const n=r?(1-r*B/P>0?Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)):999):Math.ceil(B/P);return{l,n,sc:P/B}}).filter(o=>o.n>2).sort((a,b)=>b.sc-a.sc)}
+function intLeft(B,P,r){let b=B,s=0,k=0;while(b>0.5&&k<600){const i=b*r;s+=i;b+=i-Math.min(P,b+i);k++}return s}
+function tipsList(){
+  const T=[],cur=ymOf(todayISO),qs=quickList(),plur=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
+  qs.slice(0,4).forEach(o=>T.push({e:'✂️',t:`Закройте «${o.l.name}»`,x:`Доплатите ${fmt(o.l.balance)} сверх графика — и этот кредит исчезнет. Иначе платить ещё ${o.n} ${plur(o.n,'месяц','месяца','месяцев')}.`,big:`−${fmt(o.l.payment)} в месяц`}));
+  if(qs.length>1){const k=Math.min(3,qs.length),A=qs.slice(0,k);T.splice(Math.min(2,T.length),0,{e:'🚀',t:`${k} кредита одним рывком`,x:`${A.map(o=>'«'+o.l.name+'»').join(', ')}. Всего доплатить ${fmt(A.reduce((s,o)=>s+o.l.balance,0))}.`,big:`−${fmt(A.reduce((s,o)=>s+o.l.payment,0))} в месяц`})}
+  const rate=S.loans.filter(l=>l.balance>0&&l.rate>0&&l.payment>0).sort((a,b)=>b.rate-a.rate)[0];
+  if(rate){const r=rate.rate/1200,ex=Math.min(100000,rate.balance),sv=intLeft(rate.balance,rate.payment,r)-intLeft(rate.balance-ex,rate.payment,r);
+    if(sv>1000)T.push({e:'🔥',t:`Самый дорогой — «${rate.name}»`,x:`Ставка ${String(rate.rate).replace('.',',')}% годовых. Каждые ${fmt(ex)} досрочно сюда — меньше переплата и короче срок.`,big:`экономия ≈ ${fmt(sv)}`})}
+  const tl=taxOweAll(cur.slice(0,4));if(tl>0)T.push({e:'🧾',t:'Сначала налоговый долг',x:'На неоплаченные налоги каждый день капает пеня. Закройте его раньше досрочных погашений.',big:fmt(tl)});
+  const P=payPlan(12);for(let i=1;i<P.length;i++){const ls=P[i].rows.filter(r=>r.last);if(ls.length){const fr=ls.reduce((s,r)=>s+r.l.payment,0);T.push({e:'🎯',t:`${MN[+P[i].ym.slice(5)-1]}: ${ls.length>1?'закроются '+ls.length+' кредита':'закроется «'+ls[0].l.name+'»'}`,x:`Освободившиеся деньги не тратьте — направьте на следующий кредит. Так долг тает всё быстрее (метод «снежного кома»).`,big:`+${fmt(fr)} свободно`});break}}
+  const now=new Date(),dd=now.getDate(),up=S.loans.filter(l=>l.balance>0&&l.day&&l.day>=dd&&l.day-dd<=7&&paidIn(l,cur)<l.payment*0.85).sort((a,b)=>a.day-b.day);
+  if(up.length)T.push({e:'⏰',t:'Скоро платёж',x:up.slice(0,3).map(l=>`${l.day} числа — ${l.name}`).join('; ')+'.',big:fmt(up.reduce((s,l)=>s+l.payment,0))});
+  const inc=txOf(cur).filter(t=>t.t==='i'&&t.c!==JAR_OUT).reduce((s,t)=>s+t.a,0),jb=jarBal(),jg=jarGoal();
+  if(inc&&jb<jg)T.push({e:'🐷',t:'Отложите 10% в запас',x:`Запас спасает от новых кредитов, когда доход проседает. Сейчас в запасе ${fmt(jb)} из ${fmt(jg)}.`,big:fmt(inc*0.1)});
+  const LM=lims(),ex=txOf(cur).filter(t=>t.t==='e'),by={};ex.forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
+  Object.keys(LM).filter(c=>(by[c]||0)>LM[c]).forEach(c=>T.push({e:'🚦',t:`Лимит «${c}» превышен`,x:`Потрачено ${fmt(by[c])} при лимите ${fmt(LM[c])}. До конца месяца лучше притормозить.`,big:`+${fmt(by[c]-LM[c])}`}));
+  return T;
+}
+function tipsBtn(){const n=tipsList().length;return n?`<button class="tipbtn" data-tips>💡 Советы <b>${n}</b></button>`:''}
+function tipsSheet(){
+  const T=tipsList();
+  open(`<h3><span>💡 Советы на ${MN[+ymOf(todayISO).slice(5)-1].toLowerCase()}</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <div class="tcar" id="tcar">${T.map((t,i)=>`<div class="tcard"><div class="te">${t.e}</div><b class="tt">${esc(t.t)}</b><p>${esc(t.x)}</p><div class="tb">${esc(t.big)}</div><p class="lbl" style="margin:auto 0 0">${i+1} из ${T.length}${i<T.length-1?' · листайте →':''}</p></div>`).join('')}</div>
+   <div class="tdots">${T.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
+   <p class="lbl" style="text-align:center;margin:6px 0 0">Советы пересчитываются по вашим данным. Сначала — текущие платежи и запас.</p>`);
+  const c=$('#tcar');if(c)c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/c.clientWidth);sh.querySelectorAll('.tdots i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
+}
 function quickWins(){
   const cur=ymOf(todayISO);if(S.settings.tipHide===cur)return'';
-  const L=S.loans.filter(l=>l.balance>0&&l.payment>0).map(l=>{const r=(l.rate||0)/1200,B=l.balance,P=l.payment;
-    const n=r?(1-r*B/P>0?Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)):999):Math.ceil(B/P);return{l,n,sc:P/B}}).filter(o=>o.n>2).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  const L=quickList().slice(0,3);
   if(!L.length)return'';
   let cb=0,cp=0;
   const rows=L.map(o=>{cb+=o.l.balance;cp+=o.l.payment;return`<div class="row" style="padding:9px 0"><div class="grow">Закрыть «${esc(o.l.name)}»<small>доплатить ${fmt(o.l.balance)} · осталось бы ещё ${o.n} ${o.n%10===1&&o.n%100!==11?'платёж':o.n%10>=2&&o.n%10<=4&&(o.n%100<12||o.n%100>14)?'платежа':'платежей'}${o.l.rate?' · без переплаты процентов':''}</small></div><span class="amt pos">−${fmt(o.l.payment)}<small style="display:block;font-size:12px;font-weight:400">в месяц</small></span></div>`}).join('');
@@ -456,9 +518,9 @@ function quickWins(){
 }
 function debts(){
   const d=totalDebt(),mp=S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(l.payment||0),0),pp=payPlan(1)[0]||{due:0,paid:0};
-  return`<div class="card"><p class="lbl">Общий долг</p><div class="hero">${fmt(d)}</div>
+  return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><p class="lbl">Общий долг</p>${tipsBtn()}</div><div class="hero">${fmt(d)}</div>
    <div class="two"><div><p class="lbl">В этом месяце по графику</p><b>${fmt(pp.due)}</b><small style="display:block;font-size:13px;color:${pp.paid>=pp.due-1&&pp.due?'var(--good)':'var(--mute)'}">${pp.paid>=pp.due-1&&pp.due?'✓ всё оплачено'+(pp.paid-pp.due>1?' и +'+fmt(pp.paid-pp.due)+' сверху':''):'оплачено '+fmt(pp.paid)}</small></div><div><p class="lbl">Кредитов</p><b>${S.loans.filter(l=>l.balance>0).length}</b><small style="display:block;font-size:13px;color:var(--mute)">все платежи ${fmt(mp)}/мес</small></div></div></div>
-  ${quickWins()}${payCal()}
+  ${payCal()}
   <div class="card"><h2>Мои кредиты и долги</h2>${S.loans.length?S.loans.map(l=>`<div class="loan"><div class="top"><div><b>${esc(l.name)}</b>${l.lender?`<small style="display:block;color:var(--mute);font-size:13px">${esc(l.lender)}</small>`:''}</div><div class="bal">${l.balance>0?fmt(l.balance):'<span class="paid">✓ погашен</span>'}</div></div>
    <div class="meta"><span>Ставка ${l.rate?String(l.rate).replace('.',',')+'%':'0%'}</span><span>Платёж ${fmt(l.payment)}</span>${l.day?`<span>${l.day} число</span>`:''}</div>
    <div style="display:flex;gap:8px">${l.balance>0?`<button class="btn sm primary" data-pay="${esc(l.id)}">Внести платёж</button>`:''}<button class="btn sm" data-loan="${esc(l.id)}">Изменить</button></div></div>`).join(''):'<p class="empty">Добавьте каждый кредит, рассрочку или долг человеку. Остаток берите из приложения банка.</p>'}
@@ -720,9 +782,12 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-limnew]')){limitForm();return}
   const m=e.target.closest('[data-m]');if(m){S.cur=shiftYm(S.cur,+m.dataset.m);S.pd=S.pc=S.ps=null;render();return}
   const p=e.target.closest('[data-pay]');if(p){payForm(p.dataset.pay);return}
+  if(e.target.closest('[data-tips]')){tipsSheet();return}
   if(e.target.closest('[data-tiphide]')){S.settings.tipHide=ymOf(todayISO);saveSettings();render();return}
+  if(e.target.closest('[data-pml]')){S.pmL=!S.pmL;render();return}
+  if(e.target.closest('[data-living]')){e.preventDefault();livingForm();return}
   if(e.target.closest('[data-pmmore]')){S.pmN=(S.pmN||12)+12;render();return}
-  const pm=e.target.closest('[data-pm]');if(pm&&!e.target.closest('.pmd')){S.pmOpen=S.pmOpen===pm.dataset.pm?null:pm.dataset.pm;render();return}
+  const pm=e.target.closest('[data-pm]');if(pm&&!e.target.closest('.pmd')&&!e.target.closest('[data-living]')){S.pmOpen=S.pmOpen===pm.dataset.pm?null:pm.dataset.pm;render();return}
   const l=e.target.closest('[data-loan]');if(l){loanForm(l.dataset.loan);return}
   if(e.target.closest('#addLoan')){loanForm();return}
   const jr=e.target.closest('[data-jar]');if(jr){const out=jr.dataset.jar==='out';if(out&&!S.settings.inc.includes(JAR_OUT)){addCat(JAR_OUT,'inc');saveSettings()}txForm({t:out?'i':'e',c:out?JAR_OUT:JAR_IN});return}
@@ -755,6 +820,7 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#tS'))return saveTaxCell();
   if(e.target.closest('#aS'))return saveAcc();
   if(e.target.closest('#aDel'))return delAcc();
+  if(e.target.closest('#lvS')){const v=Math.round(num($('#lvA').value));if(v>0)S.settings.living=v;else delete S.settings.living;saveSettings();close();render();return}
   if(e.target.closest('#limS'))return saveLimit();
   if(e.target.closest('#limD'))return saveLimit(true);
   const fto=e.target.closest('[data-fto]');if(fto){F.to=fto.dataset.fto;sh.querySelectorAll('[data-fto]').forEach(b=>b.classList.toggle('on',b.dataset.fto===F.to));return}

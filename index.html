@@ -105,6 +105,8 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 #tcar{align-items:flex-start}
 .vtab{width:100%;border-collapse:collapse;font-size:13px}.vtab th,.vtab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.vtab th:first-child,.vtab td:first-child{text-align:left;color:var(--mute)}
 .veq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;flex-wrap:wrap}.veq span{background:var(--soft);border-radius:8px;padding:6px 8px}.veq b{color:var(--good);font-size:18px}
+.ghost{position:fixed;bottom:0;overflow:hidden;z-index:1;pointer-events:none;background:var(--bg);will-change:transform}
+#view{touch-action:pan-y;will-change:transform}
 .addc{border-style:dashed!important;color:var(--acc)!important;font-weight:600}
 .icg{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}.icg button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;cursor:pointer;padding:0}.icg button.on{border:2px solid var(--acc);background:var(--soft)}
 .chips button:disabled{opacity:.6}
@@ -466,7 +468,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=27;
+const APPV=28;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1016,10 +1018,26 @@ function csv(){const rows=[['Дата','Тип','Категория','Сумма
 /* ---------- события ---------- */
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();scrollTo(0,0)}});
 $('#fab').addEventListener('click',()=>txForm());
-{const TABS=['home','ops','ana','debts','pays','plan'];let sx=0,sy=0,st=0,ok=false;
- document.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX>18&&t.clientX<innerWidth-18;sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
- document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Date.now()-st>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
-   const i=TABS.indexOf(S.tab),j=i+(dx<0?1:-1);if(j<0||j>=TABS.length)return;S.tab=TABS[j];render();scrollTo(0,0);const v=$('#view');v.classList.remove('swl','swr');void v.offsetWidth;v.classList.add(dx<0?'swl':'swr')},{passive:true});}
+{const TABS=['home','ops','ana','debts','pays','plan'],R={home,ops,ana,debts,pays,plan};let sx=0,sy=0,st=0,ok=false,mode=0,dx=0,gh=null,nb=null,busy=false,lx=0,lt=0,vx=0;
+ const V=()=>$('#view'),W=()=>V().offsetWidth+24;
+ const mkGhost=j=>{const v=V(),r=v.getBoundingClientRect(),g=document.createElement('div');g.className='ghost';g.setAttribute('aria-hidden','true');
+   g.style.cssText=`left:${r.left}px;width:${r.width}px;top:${v.offsetTop}px`;
+   try{g.innerHTML=R[TABS[j]]().replace(/\sid="[^"]*"/g,'')}catch(e){g.innerHTML=''}document.body.appendChild(g);return g};
+ const setX=(x,anim)=>{const v=V(),t=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';v.style.transition=t;v.style.transform=x?`translate3d(${x}px,0,0)`:'';
+   if(gh){gh.style.transition=t;gh.style.transform=`translate3d(${x+(nb>TABS.indexOf(S.tab)?W():-W())}px,0,0)`}};
+ const reset=()=>{const v=V();v.style.transition='none';v.style.transform='';if(gh){gh.remove();gh=null}nb=null;mode=0;dx=0};
+ document.addEventListener('touchstart',e=>{if(busy)return;const t=e.touches[0];ok=e.touches.length===1&&loaded&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX>18&&t.clientX<innerWidth-18;sx=lx=t.clientX;sy=t.clientY;st=lt=Date.now();mode=0;dx=0;vx=0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!ok||busy)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
+   if(!mode){if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;if(Math.abs(ddx)>Math.abs(ddy)*1.2)mode=1;else{ok=false;return}}
+   e.preventDefault();const now=Date.now();if(now>lt){vx=(t.clientX-lx)/(now-lt);lx=t.clientX;lt=now}
+   const i=TABS.indexOf(S.tab),j=i+(ddx<0?1:-1);
+   if(j!==nb){if(gh){gh.remove();gh=null}nb=j>=0&&j<TABS.length?j:null;if(nb!==null)gh=mkGhost(nb)}
+   dx=nb===null?ddx*0.25:ddx;setX(dx,false)},{passive:false});
+ const end=()=>{if(!ok||mode!==1){ok=false;return}ok=false;const w=W();
+   if(nb!==null&&(Math.abs(dx)>w*0.25||(Math.abs(vx)>0.35&&Math.sign(vx)===Math.sign(dx)))){busy=true;const j=nb;setX(dx<0?-w:w,true);
+     setTimeout(()=>{S.tab=TABS[j];reset();render();scrollTo(0,0);busy=false},270)}
+   else{setX(0,true);setTimeout(reset,270)}};
+ document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);
 $('#tipsTop').addEventListener('click',()=>tipsSheet());
 $('#hideBtn').addEventListener('click',()=>{HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(e){}render()});

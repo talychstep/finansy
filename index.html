@@ -81,7 +81,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .tcard{flex:0 0 calc(100% - 8px);scroll-snap-align:center;background:var(--soft);border-radius:18px;padding:18px;min-height:260px;display:flex;flex-direction:column;gap:8px}
 .te{font-size:34px;line-height:1}.tt{font-size:19px;line-height:1.3}.tcard p{margin:0;color:var(--mute);font-size:15px}
 .tb{font-size:26px;font-weight:700;color:var(--good);margin-top:4px}
-.tseg{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}.tseg::-webkit-scrollbar{display:none}
+.tseg{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tset{display:flex;gap:6px;flex:none;padding-right:6px}.tseg::-webkit-scrollbar{display:none}
 .tseg button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;cursor:pointer;color:var(--mute)}.tseg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tpic{margin:-18px -18px 4px;border-radius:18px 18px 0 0;padding:10px 0 2px;display:flex;justify-content:center}.tart{width:150px;height:112px;color:var(--ink)}
 .tdots{display:flex;justify-content:center;gap:6px;margin-top:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--ink)}
@@ -430,7 +430,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=19;
+const APPV=20;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -556,18 +556,33 @@ const TIPS_GEN=[
  {e:'🧾',a:'doc',t:'Налоги и штрафы — первыми',x:'По ним каждый день капает пеня, и они могут заблокировать счёт. Сначала они, потом досрочные погашения.'}];
 function tipsList(){return [...tipsNow(),...tipsPay(),...tipsInt()]}
 function tipsBtn(){return S.loans.some(l=>l.balance>0)||tipsNow().length?`<button class="tipbtn" data-tips aria-label="Открыть советы"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#ffd43b" stroke="#c77800"/></svg><span>Советы</span></button>`:''}
+function loopScroll(el,setW,onSettle){let t=null;
+  el.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const w=setW();if(!w)return;
+    if(el.scrollLeft<w*0.5){el.style.scrollSnapType='none';el.scrollLeft+=w;requestAnimationFrame(()=>el.style.scrollSnapType='')}
+    else if(el.scrollLeft>w*1.5){el.style.scrollSnapType='none';el.scrollLeft-=w;requestAnimationFrame(()=>el.style.scrollSnapType='')}
+    onSettle&&onSettle()},110)},{passive:true});
+}
 function tipsSheet(g){
   g=g||S.tg||(tipsNow().length?'now':'pay');S.tg=g;
   const G={now:['Сейчас',tipsNow()],pay:['❄️ Метод снежного кома',tipsPay()],int:['🏔️ Метод лавины',tipsInt()],gen:['Полезное',TIPS_GEN]};
   const keys=Object.keys(G).filter(k=>G[k][1].length);if(!keys.includes(g)){g=keys[0];S.tg=g}
-  const T=G[g][1];
+  const T=G[g][1],N=T.length,loop=N>1;
+  const chip=k=>`<button data-tg="${k}" class="${k===g?'on':''}">${G[k][0]}</button>`;
+  const card=(t,i)=>`<div class="tcard" data-ci="${i}"><div class="tpic">${art(t.a,GC[g])}</div><b class="tt">${esc(t.t)}</b>${t.sub?`<b style="color:${GC[g]};font-size:16px">${esc(t.sub)}</b>`:''}<p style="white-space:pre-line">${esc(t.x)}</p>${t.big?`<div class="tb">${esc(t.big)}</div>`:''}<p class="lbl" style="margin:auto 0 0">${i+1} из ${N}${loop?' · листайте ←→':''}</p></div>`;
+  const cards=T.map(card).join('');
   open(`<h3><span>💡 Советы</span><button class="x" aria-label="Закрыть">×</button></h3>
-   <div class="tseg">${keys.map(k=>`<button data-tg="${k}" class="${k===g?'on':''}">${G[k][0]}</button>`).join('')}</div>
-   <div class="tcar" id="tcar">${T.map((t,i)=>`<div class="tcard"><div class="tpic">${art(t.a,GC[g])}</div><b class="tt">${esc(t.t)}</b>${t.sub?`<b style="color:${GC[g]};font-size:16px">${esc(t.sub)}</b>`:''}<p style="white-space:pre-line">${esc(t.x)}</p>${t.big?`<div class="tb">${esc(t.big)}</div>`:''}<p class="lbl" style="margin:auto 0 0">${i+1} из ${T.length}${i<T.length-1?' · листайте →':''}</p></div>`).join('')}</div>
+   <div class="tseg" id="tseg"><div class="tset">${keys.map(chip).join('')}</div><div class="tset">${keys.map(chip).join('')}</div><div class="tset">${keys.map(chip).join('')}</div></div>
+   <div class="tcar" id="tcar">${loop?cards+cards+cards:cards}</div>
    <div class="tdots">${T.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
    <p class="lbl" style="text-align:center;margin:6px 0 0">Цифры считаются по вашим данным. Сначала — текущие платежи и запас.</p>`);
-  const so=sh.querySelector('.tseg .on');if(so&&so.parentNode)so.parentNode.scrollLeft=so.offsetLeft-16;
-  const c=$('#tcar');if(c)c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/c.clientWidth);sh.querySelectorAll('.tdots i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
+  const ts=$('#tseg'),set=()=>ts.children[1].offsetLeft-ts.children[0].offsetLeft;
+  const on=ts.children[1].querySelector('.on');ts.scrollLeft=on?on.offsetLeft-16:set();
+  loopScroll(ts,set);
+  const c=$('#tcar');if(!c)return;
+  const step=()=>c.children.length>1?c.children[1].offsetLeft-c.children[0].offsetLeft:c.clientWidth;
+  const dots=()=>{const i=Math.round(c.scrollLeft/step())%N;sh.querySelectorAll('.tdots i').forEach((d,k)=>d.classList.toggle('on',k===i))};
+  if(loop){c.scrollLeft=step()*N;loopScroll(c,()=>step()*N,dots)}
+  c.addEventListener('scroll',dots,{passive:true});
 }
 function quickWins(){
   const cur=ymOf(todayISO);if(S.settings.tipHide===cur)return'';

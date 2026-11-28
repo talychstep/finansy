@@ -468,7 +468,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=28;
+const APPV=29;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -866,6 +866,7 @@ function txForm(opts={}){
    <div id="fAcc"></div>
    <div class="grid2"><label class="f">Дата<input type="date" id="fD" value="${t?.d||todayISO}"></label><label class="f">Время<input type="time" id="fTm" value="${t?txTime(t):hm(Date.now())}"></label></div>
    <label class="f">Комментарий<input id="fN" value="${esc(t?.n||'')}" placeholder="необязательно"></label>
+   ${t?'':'<button class="btn" data-paste style="width:100%;margin-top:10px;font-weight:500">📋 Вставить операции из ChatGPT</button>'}
    <div class="acts"><p class="ferr" id="fErr" role="alert"></p>${t?'<button class="btn danger" id="fDel">Удалить</button>':''}<button class="btn primary" id="fS">Сохранить</button></div>`);
   F.pInit=pp;paintForm();
   if(opts.draft){const d=opts.draft;$('#fA').value=d.a||'';$('#fD').value=d.d||todayISO;if($('#fTm'))$('#fTm').value=d.tm||'';$('#fN').value=d.n||'';F.t=d.t;F.c=d.c;F.acc=d.acc;F.to=d.to;F.loan=d.loan;F.bill=d.bill;paintForm();return}
@@ -986,7 +987,8 @@ function settingsForm(){
    <div class="acts" style="margin:10px 0 18px"><input class="search" id="nE" placeholder="Новая категория" style="margin:0"><button class="btn" data-add="exp">Добавить</button></div>
    <h2>Категории доходов</h2>${list('inc',[])}
    <div class="acts" style="margin:10px 0 18px"><input class="search" id="nI" placeholder="Новая категория" style="margin:0"><button class="btn" data-add="inc">Добавить</button></div>
-   <h2>Выгрузка</h2><p class="lbl">Операции за ${ymLabel(S.cur).toLowerCase()} в виде таблицы — можно вставить в Excel.</p>
+   ${chatBlock()}
+   <h2 style="margin-top:22px">Выгрузка</h2><p class="lbl">Операции за ${ymLabel(S.cur).toLowerCase()} в виде таблицы — можно вставить в Excel.</p>
    <button class="btn" id="exp" style="width:100%;margin-top:8px">Скопировать операции месяца</button><div id="expOut"></div>
    <h2 style="margin-top:22px">Копия данных</h2><p class="lbl">Данные хранятся в телефоне и на вашем Google Диске (папка «Мои финансы»). Дополнительно можно сохранить копию-файл: «Сохранить копию» → в меню выберите Google Диск (или «Сохранить в Файлы» → Google Диск).${lastBk()?' Последняя копия: '+new Date(lastBk()).toLocaleDateString('ru-RU')+'.':''}</p>
    <button class="btn primary" data-bk style="width:100%;margin-top:8px">Сохранить копию</button>
@@ -1112,6 +1114,11 @@ sh.addEventListener('click',e=>{
   const rm=e.target.closest('[data-rm]');if(rm){const k=rm.dataset.rm;S.settings[k]=S.settings[k].filter(c=>c!==rm.dataset.c);saveSettings();settingsForm();return}
   const ad=e.target.closest('[data-add]');if(ad){const k=ad.dataset.add,inp=$(k==='exp'?'#nE':'#nI'),v=inp.value.trim().slice(0,40);if(v&&!S.settings[k].includes(v)){S.settings[k]=[...S.settings[k].filter(c=>c!=='Другое'),v,...(S.settings[k].includes('Другое')?['Другое']:[])];saveSettings()}settingsForm();return}
   const bk=e.target.closest('[data-bk]');if(bk){backup(bk);return}
+  if(e.target.closest('#gptCopy')){const t=gptPrompt(),show=()=>{$('#gptOut').innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly style="width:100%;min-height:160px"></textarea>';$('#gptOut textarea').value=t};
+    try{navigator.clipboard.writeText(t).then(()=>{e.target.textContent='Скопировано ✓ — вставьте в ChatGPT'},show)}catch(err){show()}return}
+  if(e.target.closest('[data-paste]')){pasteForm();return}
+  if(e.target.closest('#psClip')){try{navigator.clipboard.readText().then(t=>{$('#psT').value=t;pastePrev()},()=>$('#psT').focus())}catch(err){$('#psT').focus()}return}
+  if(e.target.closest('#psAdd')){const it=(F&&F.paste)||[];const n=applyInbox(it);if(n){persistAll();markDirty()}close();render();return}
   if(e.target.closest('#exp')){const t=csv();const show=()=>{$('#expOut').innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly></textarea>';$('#expOut textarea').value=t};
     try{navigator.clipboard.writeText(t).then(()=>{e.target.textContent='Скопировано ✓'},show)}catch(err){show()}}
 });
@@ -1177,13 +1184,87 @@ function applyInbox(items){
     else if(it.type==='del'&&it.id){S.del[it.id]=now;n++}}
   return n;
 }
+/* ---------- ввод из ChatGPT и других чатов ---------- */
+const GS='Ввод из чата',GMIME='application/vnd.google-apps.spreadsheet',GHEAD='Дата,Время,Тип,Сумма,Категория,Комментарий,Счёт,Куда,Кредит';
+function parseCSV(s,sep=','){const R=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const ch=s[i];
+  if(q){if(ch==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===sep){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&s[i+1]==='\n')i++;row.push(f);R.push(row);row=[];f=''}else f+=ch}
+  if(f||row.length){row.push(f);R.push(row)}return R}
+function parsePaste(txt){const s=String(txt||'').replace(/```[a-z]*\n?/gi,'').trim();if(!s)return[];
+  if(/^[\[{]/.test(s)){try{const j=JSON.parse(s);return{json:Array.isArray(j)?j:(j.items||[])}}catch(e){}}
+  const L=s.split(/\r?\n/).filter(l=>l.trim()&&!/^\|?\s*:?-{3,}/.test(l.trim()));
+  return L.map(l=>{l=l.trim();if(l.includes('\t'))return l.split('\t');if(l.includes(';'))return l.split(';');if(l.startsWith('|'))return l.replace(/^\||\|$/g,'').split('|');return parseCSV(l)[0]||[]}).map(r=>r.map(c=>c.trim()))}
+function pDate(s){s=String(s||'').trim().toLowerCase();let m;const iso=(y,mo,d)=>{y=+y;if(y<100)y+=2000;mo=+mo;d=+d;return mo>=1&&mo<=12&&d>=1&&d<=31?`${y}-${pad(mo)}-${pad(d)}`:''};
+  if(s==='сегодня')return todayISO;if(s==='вчера'){const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)}
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return iso(m[1],m[2],m[3]);
+  if(m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/))return iso(m[3],m[2],m[1]);
+  if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))return iso(m[3],m[1],m[2]);return''}
+function pAmt(s){s=String(s||'').replace(/[^\d,.]/g,'');if(s.includes(',')&&s.includes('.'))s=s.replace(/,/g,'');else s=s.replace(',','.');const v=parseFloat(s);return isFinite(v)?Math.abs(v):0}
+const fuzzy=(L,v)=>{v=String(v||'').trim().toLowerCase();if(!v)return null;return L.find(x=>x.id===v||String(x.name||'').toLowerCase()===v)||L.find(x=>String(x.name||'').toLowerCase().includes(v)||v.includes(String(x.name||'').toLowerCase()))||null};
+function chatRows(rows,pfx){if(rows&&rows.json)return rows.json;const out=[],seen={};
+  for(const r of rows||[]){if(!r||r.length<4)continue;const d=pDate(r[0]),a=pAmt(r[3]);if(!d||!a)continue;
+    const key=r.slice(0,9).join('|').toLowerCase(),k=seen[key]=(seen[key]||0)+1,id=pfx+hsh(key)+(k>1?'-'+k:'');
+    const ty=/дох|прих|поступ|зарпл|income/i.test(r[2])?'i':/перев|transfer/i.test(r[2])?'x':'e',kk=ty==='i'?'inc':'exp';
+    let c=String(r[4]||'').trim();const ex=[...S.settings.exp,...S.settings.inc].find(x=>x.toLowerCase()===c.toLowerCase());c=ex||(c?c[0].toUpperCase()+c.slice(1):(ty==='i'?'Прочие доходы':'Другое'));
+    const it={type:'tx',id,t:ty,a,c,d,n:String(r[5]||'').trim()};const tm=String(r[1]||'').match(/^(\d{1,2}):(\d\d)/);if(tm)it.tm=pad(+tm[1])+':'+tm[2];
+    const ac=fuzzy(accs(),r[6]);if(ac)it.acc=ac.id;const to=fuzzy(accs(),r[7]);if(ty==='x'&&to)it.to=to.id;
+    const l=ty==='e'?fuzzy(S.loans,r[8]):null;if(l){it.loan=l.id;it.c='Кредиты';it.p=Math.max(0,Math.round(a-l.balance*(l.rate||0)/1200))}
+    out.push(it)}
+  return out}
+async function chatSheet(fid,files){const f=files.find(x=>x.name===GS);
+  if(!f){const bd='fing'+Date.now();const j=await(await g(UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},
+    body:`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:GS,parents:[fid],mimeType:GMIME})}\r\n--${bd}\r\nContent-Type: text/csv; charset=UTF-8\r\n\r\n${GHEAD}\n\r\n--${bd}--`})).json();
+    if(j.id)LS('fin-gs',j.id);return 0}
+  LS('fin-gs',f.id);if(LS('fin-gs-mt')===f.modifiedTime)return 0;
+  const txt=await(await g(API+'/'+f.id+'/export?mimeType=text/csv')).text();
+  const n=applyInbox(chatRows(parseCSV(txt),'gs-'));GSMT=f.modifiedTime;return n}
+let GSMT=null;
+function gptPrompt(){const gs=LS('fin-gs'),ln=S.loans.filter(l=>l.balance>0).map(l=>l.name);
+  return`Ты помогаешь мне вести учёт денег в приложении «Мои финансы».
+Когда я сообщаю о расходе, доходе или переводе между счетами (текстом, голосом, фото чека или выпиской), добавь по одной строке на каждую операцию в Google-таблицу «${GS}» на моём Google Диске${gs?': https://docs.google.com/spreadsheets/d/'+gs+'/edit':' (папка «Мои финансы»)'}.
+
+Колонки по порядку:
+Дата (ДД.ММ.ГГГГ) | Время (ЧЧ:ММ, если известно) | Тип (расход / доход / перевод) | Сумма (только число, без ₸) | Категория | Комментарий | Счёт | Куда (только для перевода) | Кредит (если это платёж по кредиту)
+
+Категории расходов: ${S.settings.exp.join(', ')}.
+Категории доходов: ${S.settings.inc.join(', ')}.
+Счета: ${accs().map(a=>a.name).join(', ')||'Kaspi'}.${ln.length?'\nКредиты: '+ln.join(', ')+'.':''}
+
+Правила:
+— Выбирай категорию из списка; если ничего не подходит — «Другое».
+— Если дата не названа — сегодняшняя. Счёт не назван — оставь пустым.
+— Только добавляй новые строки в конец. Старые строки не меняй и не удаляй.
+— Если записать в таблицу не получается, выдай строки одним блоком кода через «;» в том же порядке колонок — я вставлю их в приложение кнопкой «Вставить из чата».
+— В конце коротко перечисли, что добавил.`}
+function pasteForm(){
+  open(`<h3><span>Вставить из чата</span><span class="hb"><button class="btn sm primary" id="psAdd" disabled>Добавить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
+   <p class="lbl" style="margin:0 0 8px">Скопируйте в ChatGPT (или другом чате) ответ со строками операций и вставьте сюда.</p>
+   <button class="btn" id="psClip" style="width:100%;margin-bottom:8px">📋 Вставить из буфера</button>
+   <textarea id="psT" class="search" rows="6" style="height:auto;min-height:120px;padding:10px;font-size:15px" placeholder="29.11.2026; 14:30; расход; 1500; Кафе и рестораны; кофе; Kaspi"></textarea>
+   <div id="psPrev"></div>`);
+  const T=$('#psT');T.addEventListener('input',pastePrev);
+}
+function pastePrev(){const it=chatRows(parsePaste($('#psT').value),'p-').filter(x=>x&&x.type==='tx'),nw=it.filter(x=>!findTx(String(x.id))&&!S.del[x.id]);F={paste:it};
+  $('#psAdd').disabled=!nw.length;$('#psAdd').textContent=nw.length?'Добавить '+nw.length:'Добавить';
+  $('#psPrev').innerHTML=it.length?`<p class="lbl" style="margin:10px 0 2px">Найдено операций: ${it.length}${it.length>nw.length?' · уже есть: '+(it.length-nw.length):''}</p>`+it.map(x=>{const old=findTx(String(x.id))||S.del[x.id];return`<div class="row" style="padding:7px 0;${old?'opacity:.45':''}"><div class="grow">${catEm(x.c||'Перевод')} ${esc(x.t==='x'?'Перевод':x.c)}<small>${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.n?' · '+esc(x.n):''}</small></div><span class="amt ${x.t==='i'?'pos':''}">${x.t==='i'?'+':x.t==='x'?'':'−'}${fmt(num(x.a))}</span></div>`}).join(''):($('#psT').value.trim()?'<p class="lbl" style="margin-top:10px">Не нашёл операций. Нужны строки вида: дата; время; тип; сумма; категория; комментарий; счёт.</p>':'')}
+function chatBlock(){const gs=LS('fin-gs');
+  return`<h2 style="margin-top:22px">🤖 ChatGPT и другие чаты</h2>
+   <p class="lbl">Пишите или говорите ChatGPT, что потратили или получили, — он сам внесёт это в приложение.</p>
+   <ol class="lbl" style="padding-left:20px;margin:6px 0">
+    <li>В ChatGPT подключите Google Диск — тот же аккаунт Google, что и здесь${LS('fin-email')?' ('+esc(LS('fin-email'))+')':''}. Запись в таблицы доступна на платных тарифах ChatGPT.</li>
+    <li>Создайте в ChatGPT проект «Мои финансы» и вставьте в его инструкции текст по кнопке ниже.</li>
+    <li>Пишите: «кофе 1500, такси 2400 с Kaspi». ChatGPT добавит строки в таблицу «${GS}», приложение заберёт их при обновлении.</li></ol>
+   <button class="btn primary" id="gptCopy" style="width:100%;margin-top:6px">Скопировать инструкцию для ChatGPT</button><div id="gptOut"></div>
+   ${gs?`<a class="btn" href="https://docs.google.com/spreadsheets/d/${gs}/edit" target="_blank" rel="noopener" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;text-decoration:none">Открыть таблицу «${GS}»</a>`:'<p class="lbl" style="margin-top:8px">Таблица «'+GS+'» появится на Google Диске после синхронизации.</p>'}
+   <p class="lbl" style="margin-top:10px">Бесплатный ChatGPT, Gemini и другие чаты: попросите выдать строки по той же инструкции, скопируйте ответ и нажмите:</p>
+   <button class="btn" data-paste style="width:100%;margin-top:6px">📋 Вставить из чата</button>`}
 function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
   const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
   el.innerHTML=k==='login'?`<span>☁ Google Диск не подключён${LS('fin-dirty')?' · есть несохранённые изменения':''}</span><button class="btn sm primary" id="gLogin">Войти в Google</button>`
    :k==='busy'?'<span>☁ Синхронизация…</span>'
    :k==='err'?'<span>☁ Нет связи с Google Диском. Данные сохранены в телефоне.</span><button class="btn sm" id="gSync">Повторить</button>'
-   :`<span>☁ Google Диск · ${tm}${n?` · новых от Claude: ${n}`:''}</span><button class="btn sm" id="gSync">Обновить</button>`}
+   :`<span>☁ Google Диск · ${tm}${n?` · новых из чата: ${n}`:''}</span><button class="btn sm" id="gSync">Обновить</button>`}
 async function sync(){
   if(!gOn())return;loadTok();if(!tok){status('login');return}
   if(syncing){again=true;return}syncing=true;status('busy');
@@ -1203,12 +1284,13 @@ async function sync(){
     for(const f of files.filter(f=>/^inbox/i.test(f.name)&&!S.inboxDone.includes(f.id)).sort((a,b)=>a.modifiedTime.localeCompare(b.modifiedTime))){
       try{const j=await media(f.id);n+=applyInbox(Array.isArray(j)?j:(j.items||[]))}catch(e){if(e&&e.auth)throw e}
       S.inboxDone.push(f.id)}
+    try{n+=await chatSheet(fid,files)}catch(e){if(e&&e.auth)throw e;console.warn('gs',e)}
     const body=JSON.stringify(toDoc());
     if(main)await g(UP+'/'+main.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
     else{const bd='fin'+Date.now();
       await g(UP+'?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},
         body:`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:MAIN,parents:[fid],mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`})}
-    persistAll();LS('fin-dirty',null);LS('fin-synced',String(Date.now()));
+    persistAll();LS('fin-dirty',null);LS('fin-synced',String(Date.now()));if(GSMT){LS('fin-gs-mt',GSMT);GSMT=null}
     try{await exportExcel(fid,files)}catch(e){if(e&&e.auth)throw e;console.warn('excel',e)}
     status('ok',n);if(!ov.classList.contains('open'))render();
   }catch(e){status(e&&e.auth?'login':'err')}

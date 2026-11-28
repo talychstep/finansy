@@ -294,9 +294,9 @@ const isoOf=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${pad(d.getMonth
 function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filter(t=>(t.ts||0)>a.at&&t.d>=aiso).reduce((s,t)=>{const fr=t.acc||first;if(t.t==='x')return s+(fr===a.id?-t.a:0)+(t.to===a.id?t.a:0);return fr===a.id?s+(t.t==='i'?t.a:-t.a):s},0)}
 function cashCard(){
   const L=accs();
-  if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
+  if(!L.length)return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2>Деньги сейчас</h2>${tipsBtn()}</div><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
   const tot=L.reduce((s,a)=>s+accBal(a),0);
-  return`<div class="card"><p class="lbl">Деньги сейчас, всего</p><div class="hero ${tot<0?'neg':''}">${fmt(tot)}</div>
+  return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><p class="lbl">Деньги сейчас, всего</p><div class="hero ${tot<0?'neg':''}">${fmt(tot)}</div></div>${tipsBtn()}</div>
    ${L.map(a=>{const v=accBal(a);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>сверено ${new Date(a.at).toLocaleDateString('ru-RU')} · нажмите, чтобы сверить</small></div><span class="amt ${v<0?'neg':''}">${fmt(v)}</span></div>`}).join('')}
    <button class="btn sm" data-accnew style="margin-top:8px">+ Счёт</button></div>`;
 }
@@ -326,7 +326,7 @@ function home(){
   return bkBanner()+cashCard()+monthNav()+`
   <div class="card"><p class="lbl">Доходы минус расходы за месяц</p><div class="hero ${bal<0?'neg':''}">${bal>0?'+':''}${fmt(bal)}</div>
    <div class="two"><div><p class="lbl">Доходы</p><b class="pos">${fmt(inc)}</b></div><div><p class="lbl">Расходы</p><b>${fmt(exp)}</b></div></div>${jn?`<p class="lbl" style="margin-top:8px">${jn>0?'Отложено в запас':'Взято из запаса'} за месяц: ${fmt(Math.abs(jn))}</p>`:''}</div>
-  ${tipsBtn()?`<div style="margin:-2px 0 12px">${tipsBtn()}</div>`:''}${jarCard()}
+  ${jarCard()}
   <div class="card"><h2>Обязательные платежи месяца</h2>${pay.length?`<p class="lbl" style="margin:-4px 0 6px">Всего ${fmt(due)} · осталось оплатить <b style="color:var(--ink)">${fmt(left)}</b></p>`+pay.map(p=>`<div class="row"><div class="grow">${esc(p.name)}<small>${p.day?p.day+' число · ':''}${fmt(p.amt)}</small></div>${p.paid?`<span class="paid">✓ ${fmt(p.paid)}</span>`:`<button class="btn sm" data-${p.k}="${esc(p.id)}">Оплатить</button>`}</div>`).join(''):'<p class="empty">Добавьте кредиты во вкладке «Долги», а алименты, аренду, коммуналку и налоги — во вкладке «Платежи».</p>'}</div>
   <div class="card"><h2>Куда ушли деньги</h2>${cats.length?cats.map(([c,v])=>{const L=lims()[c];return`<div class="row">${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${L?'из '+fmt(L):Math.round(v/exp*100)+'%'}</small></span></div><div class="bar"><i style="width:${(L?Math.min(100,v/L*100):v/max*100).toFixed(1)}%;${L?'background:'+limCol(v/L):''}"></i></div></div></div>`}).join(''):'<p class="empty">Пока нет расходов за этот месяц. Нажмите «+», чтобы записать первый.</p>'}</div>
   <div class="card"><p class="lbl">Общий долг</p><div class="hero" style="font-size:clamp(28px,8vw,36px)">${fmt(debt)}</div>

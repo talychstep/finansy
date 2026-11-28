@@ -80,6 +80,8 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .tcard{flex:0 0 calc(100% - 8px);scroll-snap-align:center;background:var(--soft);border-radius:18px;padding:18px;min-height:260px;display:flex;flex-direction:column;gap:8px}
 .te{font-size:34px;line-height:1}.tt{font-size:19px;line-height:1.3}.tcard p{margin:0;color:var(--mute);font-size:15px}
 .tb{font-size:26px;font-weight:700;color:var(--good);margin-top:4px}
+.tseg{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}.tseg::-webkit-scrollbar{display:none}
+.tseg button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;cursor:pointer;color:var(--mute)}.tseg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tdots{display:flex;justify-content:center;gap:6px;margin-top:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--ink)}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
@@ -479,30 +481,62 @@ function payCal(){
 function quickList(){return S.loans.filter(l=>l.balance>0&&l.payment>0).map(l=>{const r=(l.rate||0)/1200,B=l.balance,P=l.payment;
     const n=r?(1-r*B/P>0?Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)):999):Math.ceil(B/P);return{l,n,sc:P/B}}).filter(o=>o.n>2).sort((a,b)=>b.sc-a.sc)}
 function intLeft(B,P,r){let b=B,s=0,k=0;while(b>0.5&&k<600){const i=b*r;s+=i;b+=i-Math.min(P,b+i);k++}return s}
-function tipsList(){
-  const T=[],cur=ymOf(todayISO),qs=quickList(),plur=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
-  qs.slice(0,4).forEach(o=>T.push({e:'✂️',t:`Закройте «${o.l.name}»`,x:`Доплатите ${fmt(o.l.balance)} сверх графика — и этот кредит исчезнет. Иначе платить ещё ${o.n} ${plur(o.n,'месяц','месяца','месяцев')}.`,big:`−${fmt(o.l.payment)} в месяц`}));
-  if(qs.length>1){const k=Math.min(3,qs.length),A=qs.slice(0,k);T.splice(Math.min(2,T.length),0,{e:'🚀',t:`${k} кредита одним рывком`,x:`${A.map(o=>'«'+o.l.name+'»').join(', ')}. Всего доплатить ${fmt(A.reduce((s,o)=>s+o.l.balance,0))}.`,big:`−${fmt(A.reduce((s,o)=>s+o.l.payment,0))} в месяц`})}
-  const rate=S.loans.filter(l=>l.balance>0&&l.rate>0&&l.payment>0).sort((a,b)=>b.rate-a.rate)[0];
-  if(rate){const r=rate.rate/1200,ex=Math.min(100000,rate.balance),sv=intLeft(rate.balance,rate.payment,r)-intLeft(rate.balance-ex,rate.payment,r);
-    if(sv>1000)T.push({e:'🔥',t:`Самый дорогой — «${rate.name}»`,x:`Ставка ${String(rate.rate).replace('.',',')}% годовых. Каждые ${fmt(ex)} досрочно сюда — меньше переплата и короче срок.`,big:`экономия ≈ ${fmt(sv)}`})}
-  const tl=taxOweAll(cur.slice(0,4));if(tl>0)T.push({e:'🧾',t:'Сначала налоговый долг',x:'На неоплаченные налоги каждый день капает пеня. Закройте его раньше досрочных погашений.',big:fmt(tl)});
-  const P=payPlan(12);for(let i=1;i<P.length;i++){const ls=P[i].rows.filter(r=>r.last);if(ls.length){const fr=ls.reduce((s,r)=>s+r.l.payment,0);T.push({e:'🎯',t:`${MN[+P[i].ym.slice(5)-1]}: ${ls.length>1?'закроются '+ls.length+' кредита':'закроется «'+ls[0].l.name+'»'}`,x:`Освободившиеся деньги не тратьте — направьте на следующий кредит. Так долг тает всё быстрее (метод «снежного кома»).`,big:`+${fmt(fr)} свободно`});break}}
-  const now=new Date(),dd=now.getDate(),up=S.loans.filter(l=>l.balance>0&&l.day&&l.day>=dd&&l.day-dd<=7&&paidIn(l,cur)<l.payment*0.85).sort((a,b)=>a.day-b.day);
-  if(up.length)T.push({e:'⏰',t:'Скоро платёж',x:up.slice(0,3).map(l=>`${l.day} числа — ${l.name}`).join('; ')+'.',big:fmt(up.reduce((s,l)=>s+l.payment,0))});
+const plur=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
+const mTxt=n=>n+' '+plur(n,'месяц','месяца','месяцев');
+function tipsNow(){
+  const T=[],cur=ymOf(todayISO);
+  const tl=taxOweAll(cur.slice(0,4));if(tl>0)T.push({e:'🧾',t:'Сначала налоговый долг',x:'На неоплаченные налоги каждый день капает пеня. Закройте его раньше любых досрочных погашений.',big:fmt(tl)});
+  const dd=new Date().getDate(),up=S.loans.filter(l=>l.balance>0&&l.day&&l.day>=dd&&l.day-dd<=7&&paidIn(l,cur)<l.payment*0.85).sort((a,b)=>a.day-b.day);
+  if(up.length)T.push({e:'⏰',t:'Скоро платёж',x:up.slice(0,3).map(l=>`${l.day} числа — ${l.name}`).join('; ')+'. Просрочка — это пеня и испорченная кредитная история.',big:fmt(up.reduce((s,l)=>s+l.payment,0))});
   const inc=txOf(cur).filter(t=>t.t==='i'&&t.c!==JAR_OUT).reduce((s,t)=>s+t.a,0),jb=jarBal(),jg=jarGoal();
   if(inc&&jb<jg)T.push({e:'🐷',t:'Отложите 10% в запас',x:`Запас спасает от новых кредитов, когда доход проседает. Сейчас в запасе ${fmt(jb)} из ${fmt(jg)}.`,big:fmt(inc*0.1)});
-  const LM=lims(),ex=txOf(cur).filter(t=>t.t==='e'),by={};ex.forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
+  const LM=lims(),by={};txOf(cur).filter(t=>t.t==='e').forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
   Object.keys(LM).filter(c=>(by[c]||0)>LM[c]).forEach(c=>T.push({e:'🚦',t:`Лимит «${c}» превышен`,x:`Потрачено ${fmt(by[c])} при лимите ${fmt(LM[c])}. До конца месяца лучше притормозить.`,big:`+${fmt(by[c]-LM[c])}`}));
   return T;
 }
-function tipsBtn(){const n=tipsList().length;return n?`<button class="tipbtn" data-tips>💡 Советы <b>${n}</b></button>`:''}
-function tipsSheet(){
-  const T=tipsList();
-  open(`<h3><span>💡 Советы на ${MN[+ymOf(todayISO).slice(5)-1].toLowerCase()}</span><button class="x" aria-label="Закрыть">×</button></h3>
-   <div class="tcar" id="tcar">${T.map((t,i)=>`<div class="tcard"><div class="te">${t.e}</div><b class="tt">${esc(t.t)}</b><p>${esc(t.x)}</p><div class="tb">${esc(t.big)}</div><p class="lbl" style="margin:auto 0 0">${i+1} из ${T.length}${i<T.length-1?' · листайте →':''}</p></div>`).join('')}</div>
+function tipsPay(){
+  const T=[],qs=quickList();
+  if(!qs.length)return T;
+  T.push({e:'❄️',t:'Цель: быстро снизить платёж',x:'Метод «снежного кома»: сначала закрывайте кредиты с самым маленьким остатком относительно платежа. Каждый закрытый — минус платёж каждый месяц, и освободившиеся деньги идут на следующий.',big:''});
+  qs.slice(0,4).forEach(o=>T.push({e:'✂️',t:`Закройте «${o.l.name}»`,x:`Доплатите ${fmt(o.l.balance)} сверх графика — и этот платёж исчезнет. Иначе платить ещё ${mTxt(o.n)}.`,big:`−${fmt(o.l.payment)} в месяц`}));
+  if(qs.length>1){const k=Math.min(3,qs.length),A=qs.slice(0,k);T.splice(2,0,{e:'🚀',t:`${k} ${plur(k,'кредит','кредита','кредитов')} одним рывком`,x:`${A.map(o=>'«'+o.l.name+'»').join(', ')}. Всего доплатить ${fmt(A.reduce((s,o)=>s+o.l.balance,0))}.`,big:`−${fmt(A.reduce((s,o)=>s+o.l.payment,0))} в месяц`})}
+  const P=payPlan(12);for(let i=1;i<P.length;i++){const ls=P[i].rows.filter(r=>r.last);if(ls.length){const fr=ls.reduce((s,r)=>s+r.l.payment,0);T.push({e:'🎯',t:`${MN[+P[i].ym.slice(5)-1]}: ${ls.length>1?'закроются '+ls.length+' '+plur(ls.length,'кредит','кредита','кредитов'):'закроется «'+ls[0].l.name+'»'}`,x:'Освободившиеся деньги не тратьте — направьте на следующий кредит. Так долг тает всё быстрее.',big:`+${fmt(fr)} свободно`});break}}
+  return T;
+}
+function avOrder(){return S.loans.filter(l=>l.balance>0&&(l.rate||0)>0&&l.payment>0).sort((a,b)=>Math.abs((a.rate||0)-(b.rate||0))<=2?a.balance-b.balance:(b.rate||0)-(a.rate||0))}
+function tipsInt(){
+  const T=[],A=avOrder();if(!A.length)return T;
+  T.push({e:'🏔️',t:'Цель: меньше переплатить',x:'Метод «лавины»: все свободные деньги — в кредит с самой высокой ставкой, остальные — строго по графику. Рассрочки 0% досрочно гасить невыгодно по процентам.',big:''});
+  T.push({e:'📋',t:'Порядок досрочного погашения',x:A.slice(0,6).map((l,i)=>`${i+1}. ${l.name} — ${String(l.rate).replace('.',',')}%`).join('\n'),big:''});
+  const b=sim(0,'aval',true);
+  [50000,100000].forEach(ex=>{const p=sim(ex,'aval',true);if(!b.stuck&&!p.stuck&&b.int-p.int>1000)T.push({e:ex>50000?'💪':'👍',t:`+${fmt(ex)} в месяц сверху`,x:`Если каждый месяц добавлять ${fmt(ex)} к платежам и направлять их по порядку выше — без долгов на ${mTxt(Math.max(0,b.m-p.m))} раньше (${afterMonths(p.m)}).`,big:`экономия ≈ ${fmt(b.int-p.int)}`})});
+  const top=A[0],r=top.rate/1200,ex=Math.min(100000,top.balance),sv=intLeft(top.balance,top.payment,r)-intLeft(top.balance-ex,top.payment,r);
+  if(sv>1000)T.push({e:'🔥',t:`Каждые ${fmt(ex)} в «${top.name}»`,x:`Ставка ${String(top.rate).replace('.',',')}% годовых. Досрочно сюда — меньше переплата и короче срок.`,big:`экономия ≈ ${fmt(sv)}`});
+  return T;
+}
+const TIPS_GEN=[
+ {e:'🛑',t:'Ноль новых долгов',x:'Пока гасите старые — никаких новых кредитов и рассрочек, даже «0-0-12». Иначе долг не уменьшается, а переезжает.'},
+ {e:'🐷',t:'Сначала подушка',x:'Запас хотя бы на 1 месяц обязательных платежей. Без него любая просрочка дохода заканчивается новым кредитом.'},
+ {e:'📅',t:'Платите в день поступления денег',x:'Сразу после дохода — обязательные платежи, потом всё остальное. Можно настроить автоплатёж в банке — не будет пени и просрочек.'},
+ {e:'🔄',t:'Рефинансирование',x:'Если ставка выше 25–30% — спросите в банках рефинансирование под меньший процент. Сравните полную стоимость (ГЭСВ), комиссии и срок.'},
+ {e:'🤝',t:'Тяжело платить — идите в банк заранее',x:'До просрочки, а не после. Банки могут дать отсрочку или реструктуризацию — это лучше, чем пени и коллекторы.'},
+ {e:'⚖️',t:'«Уменьшить платёж» или «срок»',x:'При досрочном погашении банк обычно предлагает выбор. Срок — меньше переплата. Платёж — легче каждый месяц. Выбирайте по своей цели.'},
+ {e:'🎁',t:'Неожиданные деньги — в долг',x:'Гонорар сверх обычного, бонус, возврат — хотя бы половину сразу направьте на досрочное погашение, пока не потратились.'},
+ {e:'✂️',t:'Мелкие траты и подписки',x:'Проверьте подписки, такси, кафе. Поставьте лимиты в «Анализе» — то, что сэкономили, отправляйте в долг.'},
+ {e:'📊',t:'5 минут в неделю',x:'Раз в неделю сверяйте баланс с банком и смотрите «Анализ». Кто считает деньги, тот быстрее выходит из долгов.'},
+ {e:'🧾',t:'Налоги и штрафы — первыми',x:'По ним каждый день капает пеня, и они могут заблокировать счёт. Сначала они, потом досрочные погашения.'}];
+function tipsList(){return [...tipsNow(),...tipsPay(),...tipsInt()]}
+function tipsBtn(){return S.loans.some(l=>l.balance>0)||tipsNow().length?`<button class="tipbtn" data-tips>💡 Советы</button>`:''}
+function tipsSheet(g){
+  g=g||S.tg||(tipsNow().length?'now':'pay');S.tg=g;
+  const G={now:['Сейчас',tipsNow()],pay:['Снизить платёж',tipsPay()],int:['Меньше процентов',tipsInt()],gen:['Полезное',TIPS_GEN]};
+  const keys=Object.keys(G).filter(k=>G[k][1].length);if(!keys.includes(g)){g=keys[0];S.tg=g}
+  const T=G[g][1];
+  open(`<h3><span>💡 Советы</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <div class="tseg">${keys.map(k=>`<button data-tg="${k}" class="${k===g?'on':''}">${G[k][0]}</button>`).join('')}</div>
+   <div class="tcar" id="tcar">${T.map((t,i)=>`<div class="tcard"><div class="te">${t.e}</div><b class="tt">${esc(t.t)}</b><p style="white-space:pre-line">${esc(t.x)}</p>${t.big?`<div class="tb">${esc(t.big)}</div>`:''}<p class="lbl" style="margin:auto 0 0">${i+1} из ${T.length}${i<T.length-1?' · листайте →':''}</p></div>`).join('')}</div>
    <div class="tdots">${T.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
-   <p class="lbl" style="text-align:center;margin:6px 0 0">Советы пересчитываются по вашим данным. Сначала — текущие платежи и запас.</p>`);
+   <p class="lbl" style="text-align:center;margin:6px 0 0">Цифры считаются по вашим данным. Сначала — текущие платежи и запас.</p>`);
   const c=$('#tcar');if(c)c.addEventListener('scroll',()=>{const i=Math.round(c.scrollLeft/c.clientWidth);sh.querySelectorAll('.tdots i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
 }
 function quickWins(){
@@ -821,6 +855,7 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#aS'))return saveAcc();
   if(e.target.closest('#aDel'))return delAcc();
   if(e.target.closest('#lvS')){const v=Math.round(num($('#lvA').value));if(v>0)S.settings.living=v;else delete S.settings.living;saveSettings();close();render();return}
+  const tg=e.target.closest('[data-tg]');if(tg){tipsSheet(tg.dataset.tg);return}
   if(e.target.closest('#limS'))return saveLimit();
   if(e.target.closest('#limD'))return saveLimit(true);
   const fto=e.target.closest('[data-fto]');if(fto){F.to=fto.dataset.fto;sh.querySelectorAll('[data-fto]').forEach(b=>b.classList.toggle('on',b.dataset.fto===F.to));return}

@@ -62,6 +62,16 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .ptip{position:absolute;top:0;left:50%;transform:translateX(-50%);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:6px 12px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;z-index:2}
 .bwrap{position:relative;padding-top:40px}.bwrap .ptip{top:0}
 .dops .row:first-of-type{border-top:1px solid var(--line)}
+.yr{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 0;letter-spacing:.04em}
+.pmrow{border-top:1px solid var(--line);padding:12px 0;cursor:pointer}.yr+.pmrow{border-top:0}
+.pmrow.now{background:var(--soft);margin:0 -10px;padding:12px 10px;border-radius:12px;border-top:0}
+.pmh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.pmrow small{display:block;color:var(--mute);font-size:13px;margin-top:5px;line-height:1.45}
+.pmd{margin-top:8px;border-top:1px dashed var(--line)}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;font-weight:600;vertical-align:1px;margin-left:4px}
+.chip.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}.chip.part{background:#e08e0b22;color:#c77800}
+.chip.due{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}.chip.fut{background:var(--soft);color:var(--mute)}
+.tip{border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:color-mix(in srgb,var(--good) 6%,var(--panel))}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
@@ -396,10 +406,59 @@ function ops(){
     out+=`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer">${icon(X?'Перевод':t.c)}<div class="grow">${X?'Перевод':esc(t.c)}${sub?`<small>${sub}</small>`:''}</div><span class="amt ${t.t==='i'?'pos':''}">${t.t==='i'?'+':X?'':'−'}${fmt(t.a)}${txTime(t)?`<small class="tm">${txTime(t)}</small>`:''}</span></div>`});
   return out+'</div>';
 }
+const paidIn=(l,ym)=>txOf(ym).filter(t=>t.loan===l.id).reduce((s,t)=>s+t.a,0);
+function payPlan(n){
+  const cur=ymOf(todayISO),L=S.loans.filter(l=>(l.payment||0)>0&&(l.balance>0||paidIn(l,cur)>0)).map(l=>({l,b:(l.balance||0)+txOf(cur).filter(t=>t.loan===l.id).reduce((s,t)=>s+(t.p||0),0)}));
+  const out=[];
+  for(let k=0;k<n;k++){const ym=shiftYm(cur,k),rows=[];
+    for(const o of L){if(k>0&&o.b>0)o.b*=1+(o.l.rate||0)/1200;const due=o.b>0.5?Math.min(o.l.payment,o.b):0;o.b=Math.max(0,o.b-due);const pd=paidIn(o.l,ym),eff=pd>0&&due>0&&pd>=due*0.85&&pd<=due*1.03?pd:due;
+      if(due>0||pd>0)rows.push({l:o.l,due:eff,paid:pd,last:due>0&&o.b<=0.5})}
+    const due=rows.reduce((s,r)=>s+r.due,0),paid=rows.reduce((s,r)=>s+r.paid,0);
+    out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
+  return out;
+}
+function payCal(){
+  const n=S.pmN||12,P=payPlan(n);if(!P.length||!P.some(m=>m.due||m.paid))return'';
+  let h='',py='';
+  P.forEach((m,i)=>{const[y,mo]=m.ym.split('-').map(Number);if(String(y)!==py){h+=`<p class="yr">${y}</p>`;py=String(y)}
+    const prev=i?P[i-1].due:null,drop=prev!=null&&prev-m.due>=1000?prev-m.due:0,extra=m.paid-m.due,open=S.pmOpen===m.ym;
+    let st,col,pc=m.due?Math.min(100,m.paid/m.due*100):m.paid?100:0;
+    if(!m.due&&!m.paid){st='<span class="chip ok">Нет платежей 🎉</span>';col='var(--good)'}
+    else if(m.paid>=m.due-1){st='<span class="chip ok">✓ Оплачено</span>';col='var(--good)'}
+    else if(m.paid>0){st='<span class="chip part">Частично</span>';col='#e08e0b'}
+    else if(m.k===0){st='<span class="chip due">Не оплачено</span>';col='var(--acc)'}
+    else{st='<span class="chip fut">Предстоит</span>';col='var(--mute)'}
+    const sub=[];
+    if(m.paid>0&&m.paid<m.due-1)sub.push(`Оплачено ${fmt(m.paid)} · осталось <b>${fmt(m.due-m.paid)}</b>`);
+    if(extra>1)sub.push(`<b class="pos">+${fmt(extra)} сверх графика 💪</b>`);
+    if(m.paid===0&&m.k===0&&m.due)sub.push(`Осталось оплатить <b class="neg">${fmt(m.due)}</b>`);
+    if(drop)sub.push(`<span class="pos">Платёж меньше на ${fmt(drop)}, чем в прошлом месяце</span>`);
+    const lasts=m.rows.filter(r=>r.last).map(r=>esc(r.l.name));
+    if(lasts.length)sub.push(`🎉 Последний платёж: ${lasts.join(', ')}`);
+    h+=`<div class="pmrow${m.k===0?' now':''}" data-pm="${m.ym}"><div class="pmh"><div><b>${MN[mo-1]}</b>${m.k===0?' <small style="display:inline;color:var(--mute)">сейчас</small>':''} ${st}</div><div class="amt" style="font-size:17px">${fmt(m.due)}</div></div>
+      <div class="bar" style="height:8px"><i style="width:${pc.toFixed(1)}%;background:${col}"></i></div>${sub.length?`<small>${sub.join('<br>')}</small>`:''}
+      ${open?`<div class="pmd">${m.rows.map(r=>`<div class="row" style="padding:7px 0"><div class="grow">${esc(r.l.name)}<small>${r.l.day?r.l.day+' число · ':''}${r.last?'последний платёж · ':''}${fmt(r.due)}</small></div>${r.paid>=r.due-1&&r.paid?`<span class="paid">✓ ${fmt(r.paid)}</span>`:r.paid?`<span class="amt" style="color:#e08e0b">${fmt(r.paid)} из ${fmt(r.due)}</span>`:m.k===0?`<button class="btn sm" data-pay="${esc(r.l.id)}">Оплатить</button>`:`<span class="amt" style="color:var(--mute)">${fmt(r.due)}</span>`}</div>`).join('')}</div>`:''}</div>`});
+  const end=P.findIndex(m=>m.left<=0.5&&!m.due),fin=P[P.length-1];
+  return`<div class="card"><h2>Календарь платежей по кредитам</h2><p class="lbl" style="margin:-4px 0 4px">Сколько нужно платить каждый месяц по графику. Заплатили больше — увидите «сверх графика». Нажмите на месяц, чтобы увидеть по каждому кредиту.</p>${h}
+   ${fin.left>0.5?`<button class="btn sm" data-pmmore style="margin-top:12px;width:100%">Показать ещё 12 месяцев</button>`:`<p class="lbl" style="margin-top:12px;text-align:center">🏁 По графику все кредиты будут закрыты к ${afterMonths(P.reduce((a,m,i)=>m.due>0?i:a,0))}</p>`}</div>`;
+}
+function quickWins(){
+  const cur=ymOf(todayISO);if(S.settings.tipHide===cur)return'';
+  const L=S.loans.filter(l=>l.balance>0&&l.payment>0).map(l=>{const r=(l.rate||0)/1200,B=l.balance,P=l.payment;
+    const n=r?(1-r*B/P>0?Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)):999):Math.ceil(B/P);return{l,n,sc:P/B}}).filter(o=>o.n>2).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  if(!L.length)return'';
+  let cb=0,cp=0;
+  const rows=L.map(o=>{cb+=o.l.balance;cp+=o.l.payment;return`<div class="row" style="padding:9px 0"><div class="grow">Закрыть «${esc(o.l.name)}»<small>доплатить ${fmt(o.l.balance)} · осталось бы ещё ${o.n} ${o.n%10===1&&o.n%100!==11?'платёж':o.n%10>=2&&o.n%10<=4&&(o.n%100<12||o.n%100>14)?'платежа':'платежей'}${o.l.rate?' · без переплаты процентов':''}</small></div><span class="amt pos">−${fmt(o.l.payment)}<small style="display:block;font-size:12px;font-weight:400">в месяц</small></span></div>`}).join('');
+  return`<div class="card tip"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">💡 Как быстро снизить платёж</h2><button class="x" data-tiphide aria-label="Скрыть подсказку" style="width:36px;height:36px;font-size:22px">×</button></div>
+   <p class="lbl" style="margin:4px 0 4px">Кредиты, где маленький остаток держит большой ежемесячный платёж. Закроете досрочно — платёж сразу уменьшится.</p>${rows}
+   ${L.length>1?`<div class="row" style="padding:10px 0"><div class="grow"><b>Все ${L.length} вместе</b><small>доплатить ${fmt(cb)}</small></div><span class="amt pos" style="font-size:18px">−${fmt(cp)}<small style="display:block;font-size:12px;font-weight:400">в месяц</small></span></div>`:''}
+   <p class="lbl" style="margin:6px 0 0">Сначала — текущие платежи и запас, потом досрочное погашение. Подсказка скроется до следующего месяца, если нажать ×.</p></div>`;
+}
 function debts(){
-  const d=totalDebt(),mp=S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(l.payment||0),0);
+  const d=totalDebt(),mp=S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(l.payment||0),0),pp=payPlan(1)[0]||{due:0,paid:0};
   return`<div class="card"><p class="lbl">Общий долг</p><div class="hero">${fmt(d)}</div>
-   <div class="two"><div><p class="lbl">Платежи в месяц</p><b>${fmt(mp)}</b></div><div><p class="lbl">Кредитов</p><b>${S.loans.filter(l=>l.balance>0).length}</b></div></div></div>
+   <div class="two"><div><p class="lbl">В этом месяце по графику</p><b>${fmt(pp.due)}</b><small style="display:block;font-size:13px;color:${pp.paid>=pp.due-1&&pp.due?'var(--good)':'var(--mute)'}">${pp.paid>=pp.due-1&&pp.due?'✓ всё оплачено'+(pp.paid-pp.due>1?' и +'+fmt(pp.paid-pp.due)+' сверху':''):'оплачено '+fmt(pp.paid)}</small></div><div><p class="lbl">Кредитов</p><b>${S.loans.filter(l=>l.balance>0).length}</b><small style="display:block;font-size:13px;color:var(--mute)">все платежи ${fmt(mp)}/мес</small></div></div></div>
+  ${quickWins()}${payCal()}
   <div class="card"><h2>Мои кредиты и долги</h2>${S.loans.length?S.loans.map(l=>`<div class="loan"><div class="top"><div><b>${esc(l.name)}</b>${l.lender?`<small style="display:block;color:var(--mute);font-size:13px">${esc(l.lender)}</small>`:''}</div><div class="bal">${l.balance>0?fmt(l.balance):'<span class="paid">✓ погашен</span>'}</div></div>
    <div class="meta"><span>Ставка ${l.rate?String(l.rate).replace('.',',')+'%':'0%'}</span><span>Платёж ${fmt(l.payment)}</span>${l.day?`<span>${l.day} число</span>`:''}</div>
    <div style="display:flex;gap:8px">${l.balance>0?`<button class="btn sm primary" data-pay="${esc(l.id)}">Внести платёж</button>`:''}<button class="btn sm" data-loan="${esc(l.id)}">Изменить</button></div></div>`).join(''):'<p class="empty">Добавьте каждый кредит, рассрочку или долг человеку. Остаток берите из приложения банка.</p>'}
@@ -661,6 +720,9 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-limnew]')){limitForm();return}
   const m=e.target.closest('[data-m]');if(m){S.cur=shiftYm(S.cur,+m.dataset.m);S.pd=S.pc=S.ps=null;render();return}
   const p=e.target.closest('[data-pay]');if(p){payForm(p.dataset.pay);return}
+  if(e.target.closest('[data-tiphide]')){S.settings.tipHide=ymOf(todayISO);saveSettings();render();return}
+  if(e.target.closest('[data-pmmore]')){S.pmN=(S.pmN||12)+12;render();return}
+  const pm=e.target.closest('[data-pm]');if(pm&&!e.target.closest('.pmd')){S.pmOpen=S.pmOpen===pm.dataset.pm?null:pm.dataset.pm;render();return}
   const l=e.target.closest('[data-loan]');if(l){loanForm(l.dataset.loan);return}
   if(e.target.closest('#addLoan')){loanForm();return}
   const jr=e.target.closest('[data-jar]');if(jr){const out=jr.dataset.jar==='out';if(out&&!S.settings.inc.includes(JAR_OUT)){addCat(JAR_OUT,'inc');saveSettings()}txForm({t:out?'i':'e',c:out?JAR_OUT:JAR_IN});return}

@@ -86,7 +86,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .tpic{margin:-18px -18px 4px;border-radius:18px 18px 0 0;padding:10px 0 2px;display:flex;justify-content:center}.tart{width:150px;height:112px;color:var(--ink)}
 .tdots{display:flex;justify-content:center;gap:6px;margin-top:6px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--ink)}
 .tipbtn.hdr{height:44px;padding:2px 9px;border-radius:12px;gap:0;font-size:11px;justify-content:center}
-.hidebar{display:flex;justify-content:center;margin:-8px 0 8px}.hidebtn{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}.hidebtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hidebar{display:flex;justify-content:center;margin:-8px 0 8px}.hidebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}.hidebtn.on{background:var(--soft)}
 .setl{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
 .amt{white-space:nowrap;font-weight:600;text-align:right}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
@@ -434,7 +434,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=23;
+const APPV=24;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -717,7 +717,7 @@ function drawChart(){
   s.innerHTML=g+line(b,'var(--mute)',2)+line(p,'var(--acc)',3);
 }
 function render(){
-  const hb=$('#hideBtn');if(hb){hb.textContent=HIDE?'👁 Показать цифры':'🙈 Скрыть цифры';hb.classList.toggle('on',HIDE)}
+  const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';hb.innerHTML=E+'<span>'+(HIDE?'Показать цифры':'Скрыть цифры')+'</span>';hb.classList.toggle('on',HIDE)}
   if(!loaded)return;
   $('#view').innerHTML={home,ops,ana,debts,pays,plan}[S.tab]();
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));

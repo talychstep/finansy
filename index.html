@@ -103,6 +103,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .vax{position:relative;height:16px;font-size:11px;color:var(--mute);margin:2px 8px 4px 0}.vax span{position:absolute;transform:translateX(-50%)}.vax span:first-child{transform:none}.vax span:last-child{transform:translateX(-100%);white-space:nowrap}
 .vtab td,.vtab th{white-space:nowrap}.vtab td:first-child{white-space:normal}
 #tcar{align-items:flex-start}
+.vtr.mk{margin-top:22px}.vtr u em{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:11px;font-style:normal;font-weight:700;color:var(--ink);background:var(--soft);border-radius:5px;padding:0 4px;line-height:15px;white-space:nowrap}
 .vtab{width:100%;border-collapse:collapse;font-size:13px}.vtab th,.vtab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.vtab th:first-child,.vtab td:first-child{text-align:left;color:var(--mute)}
 .veq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;flex-wrap:wrap}.veq span{background:var(--soft);border-radius:8px;padding:6px 8px}.veq b{color:var(--good);font-size:18px}
 .ghost{position:fixed;bottom:0;overflow:hidden;z-index:1;pointer-events:none;background:var(--bg);will-change:transform}
@@ -136,6 +137,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .ov.open{display:flex}
 .sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
 .sheet h3 .x{display:none}
+.hb2{position:fixed;right:calc(max(16px,calc(50vw - 264px)) + 74px);bottom:calc(4px + env(safe-area-inset-bottom));z-index:12}
 .x.xb{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:12;display:grid;place-items:center;padding:0 0 3px}
 .hb{display:flex;gap:4px;align-items:center;flex:none}.sheet h3>span:first-child{flex:1;min-width:0}
 .sheet h3{margin:0 0 12px;font-size:19px;display:flex;justify-content:space-between;align-items:center}
@@ -198,7 +200,7 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
   <button data-tab="pays">Платежи</button>
   <button data-tab="plan">План</button>
 </div></nav>
-<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div><button class="x xb" aria-label="Закрыть">×</button></div>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div><div class="fb hb2"><button id="hideBtn2" class="fcirc" aria-label="Скрыть цифры"></button><small id="hideLbl2"></small></div><button class="x xb" aria-label="Закрыть">×</button></div>
 
 <script src="lib.js"></script>
 <script>
@@ -426,6 +428,7 @@ function ana(){
    <div class="vt"><button data-av="bar" class="${vw==='bar'?'on':''}">По дням</button><button data-av="pie" class="${vw==='pie'?'on':''}">Доли</button></div></div>
    ${fig}
    <div class="two"><div><p class="lbl">Прошлый месяц</p><b>${prev?fmt(prev):'—'}</b></div><div><p class="lbl">В среднем в день</p><b>${fmt(tot/Math.max(1,el))}</b></div></div></div>
+   ${methCard()}
    ${cats.length?`<div class="card"><h2>По категориям</h2>${list}</div>`:''}${lim}${flow()}`;
 }
 function flow(){
@@ -468,7 +471,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=29;
+const APPV=30;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -618,10 +621,25 @@ const fx=n=>NF.format(Math.round(n||0))+' ₸';
 const pctS=v=>(Math.round(v*10)/10).toString().replace('.',',')+'%';
 function incOf(ym){return txOf(ym).filter(t=>t.t==='i'&&t.c!==JAR_OUT).reduce((s,t)=>s+t.a,0)}
 function vMonth(){let ym=ymOf(todayISO);if(!incOf(ym))ym=shiftYm(ym,-1);return incOf(ym)?ym:null}
-function r503(){const ym=vMonth();if(!ym)return null;const inc=incOf(ym);let n=0,w=0,g=0;
+function r503(ym){ym=ym||vMonth();if(!ym||!incOf(ym))return null;const inc=incOf(ym);let n=0,w=0,g=0;
   txOf(ym).filter(t=>t.t==='e').forEach(t=>{if(t.c===JAR_IN)g+=t.a;else if(t.loan)return;else if(NEEDS.has(t.c))n+=t.a;else w+=t.a});
   S.loans.forEach(l=>{const p=paidIn(l,ym);if(!p)return;const ex=l.payment?Math.max(0,p-l.payment):0;n+=p-ex;g+=ex});
   return{ym,inc,n,w,g}}
+const JARS=[['nec','🏠','Необходимое',55],['ffa','🗝️','Финансовая свобода',10],['lts','🧳','Долгосрочные траты',10],['edu','🎓','Образование',10],['play','🎉','Развлечения',10],['give','🎁','Подарки и помощь',5]];
+const JMAP={lts:['Путешествия','Отпуск','Мебель','Бытовая техника','Электроника','Ремонт дома','Авиабилеты','Поезда и автобусы','Ювелирка'],edu:['Образование','Курсы','Книги','Кружки и секции'],play:['Кафе и рестораны','Развлечения','Кино и театр','Хобби','Игры','Музыка','Онлайн-кино','Фастфуд','Доставка еды','Кофе с собой','Сладости','Алкоголь','Спортзал'],give:['Подарки','Благотворительность','Цветы','Праздники','Свадьбы и тои','Родителям']};
+function rJars(ym){ym=ym||vMonth();if(!ym||!incOf(ym))return null;const inc=incOf(ym),f={nec:0,ffa:0,lts:0,edu:0,play:0,give:0,oth:0};
+  txOf(ym).filter(t=>t.t==='e').forEach(t=>{if(t.c===JAR_IN){f.ffa+=t.a;return}if(t.loan)return;const k=Object.keys(JMAP).find(k=>JMAP[k].includes(t.c));if(k)f[k]+=t.a;else if(NEEDS.has(t.c))f.nec+=t.a;else f.oth+=t.a});
+  S.loans.forEach(l=>{const p=paidIn(l,ym);if(!p)return;const ex=l.payment?Math.max(0,p-l.payment):0;f.nec+=p-ex;f.ffa+=ex});
+  return{ym,inc,f}}
+function jarsHtml(r){const mn=MN[+r.ym.slice(5)-1].toLowerCase(),sc=Math.max(55,...JARS.map(j=>r.f[j[0]]/r.inc*100),r.f.oth/r.inc*100);
+  const row=(e,nm,pct,fact,col,under)=>{const p=fact/r.inc*100,bad=pct==null?fact>0:under?p<pct:p>pct;return`<div class="vrow"><div class="vl"><span>${e} ${nm}${pct!=null?` <small>${pct}%</small>`:''}</span><b style="color:${bad?'#e8590c':'var(--good)'}">${pctS(p)}</b></div><div class="vtr ${pct!=null?'mk':''}"><i style="width:${Math.min(100,p/sc*100)}%;background:${col}"></i>${pct!=null?`<u style="left:${pct/sc*100}%"><em>${pct}%</em></u>`:''}</div><small class="vs">${fmt(fact)}${pct!=null?' · по плану '+fmt(r.inc*pct/100):''}</small></div>`};
+  return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Доход за ${mn}: <b style="color:var(--ink)">${fmt(r.inc)}</b></p>${JARS.map((j,i)=>row(j[1],j[2],j[3],r.f[j[0]],VC[(i+5)%6],j[0]==='ffa'||j[0]==='play')).join('')}${r.f.oth?row('🛍️','Прочие желания',null,r.f.oth,'#adb5bd'):''}<p class="lbl" style="margin:6px 0 0">Черта — сколько положено по плану. В «Свободу» идут запас и оплата кредитов сверх графика.</p></div>`}
+function methCard(){const m=S.mth||LS('fin-mth')||'503',ym=S.cur;let body;
+  if(m==='503'){const r=r503(ym);body=r?viz('my503','',ym):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
+  else{const r=rJars(ym);body=r?jarsHtml(r):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
+  return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><h2 style="margin:0">Как распределён доход</h2></div>
+   <div class="seg" style="margin-bottom:10px"><button data-mth="503" class="${m==='503'?'on':''}">🥧 50/30/20</button><button data-mth="jars" class="${m==='jars'?'on':''}">🏺 6 кувшинов</button></div>
+   ${body}<button class="btn sm" data-tipsg="${m==='503'?'b503':'jars'}" style="margin-top:10px">Как это работает →</button></div>`}
 const vNote=s=>`<div class="vz"><p class="lbl" style="margin:0">${s}</p></div>`;
 const splitBar=(P)=>`<div class="vbar">${P.map((p,i)=>`<span style="width:${p[0]}%;background:${VC[i%VC.length]}">${p[0]}%</span>`).join('')}</div><div class="vleg">${P.map((p,i)=>`<span><i style="background:${VC[i%VC.length]}"></i>${p[1]}</span>`).join('')}</div>`;
 const hRows=(R,max)=>R.map((r,i)=>`<div class="vrow"><div class="vl"><span>${r[0]}</span><b>${r[2]}</b></div><div class="vtr"><i style="width:${Math.max(2,Math.min(100,r[1]/max*100))}%;background:${r[3]||VC[i%VC.length]}"></i></div></div>`).join('');
@@ -638,12 +656,12 @@ function viz(k,c){
  const mn=ym=>MN[+ym.slice(5)-1].toLowerCase();
  if(k==='split503')return`<div class="vz">${splitBar([[50,'Нужды'],[30,'Желания'],[20,'Цели']])}</div>`;
  if(k==='split60')return`<div class="vz">${splitBar([[60,'Жизнь'],[10,'Пенсия'],[10,'Накопления'],[10,'Редкие траты'],[10,'Радость']])}</div>`;
- if(k==='my503'){const r=r503();if(!r)return vNote('Добавьте доходы за месяц — и здесь появится ваш расклад по 50/30/20.');
+ if(k==='my503'){const r=r503(arguments[2]);if(!r)return vNote('Добавьте доходы за месяц — и здесь появится ваш расклад по 50/30/20.');
    const R=[['Нужды',r.n,50],['Желания',r.w,30],['Цели',r.g,20]];
-   return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Доход за ${mn(r.ym)}: <b style="color:var(--ink)">${fmt(r.inc)}</b></p>${R.map((x,i)=>{const p=x[1]/r.inc*100,ok=i<2?p<=x[2]:p>=x[2];return`<div class="vrow"><div class="vl"><span>${x[0]} <small>цель ${i<2?'до':'от'} ${x[2]}%</small></span><b style="color:${ok?'var(--good)':'#e8590c'}">${pctS(p)}</b></div><div class="vtr"><i style="width:${Math.min(100,p)}%;background:${VC[i]}"></i><u style="left:${x[2]}%"></u></div><small class="vs">${fmt(x[1])} · по правилу ${fmt(r.inc*x[2]/100)}</small></div>`}).join('')}${r.n+r.w+r.g>r.inc?`<p class="lbl" style="margin:6px 0 0;color:#e8590c">Траты больше дохода на ${fmt(r.n+r.w+r.g-r.inc)}</p>`:''}</div>`}
+   return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Доход за ${mn(r.ym)}: <b style="color:var(--ink)">${fmt(r.inc)}</b></p>${R.map((x,i)=>{const p=x[1]/r.inc*100,ok=i<2?p<=x[2]:p>=x[2];return`<div class="vrow"><div class="vl"><span>${x[0]} <small>цель ${i<2?'до':'от'} ${x[2]}%</small></span><b style="color:${ok?'var(--good)':'#e8590c'}">${pctS(p)}</b></div><div class="vtr mk"><i style="width:${Math.min(100,p)}%;background:${VC[i]}"></i><u style="left:${x[2]}%"><em>${x[2]}%</em></u></div><small class="vs">${fmt(x[1])} · по правилу ${fmt(r.inc*x[2]/100)}</small></div>`}).join('')}${r.n+r.w+r.g>r.inc?`<p class="lbl" style="margin:6px 0 0;color:#e8590c">Траты больше дохода на ${fmt(r.n+r.w+r.g-r.inc)}</p>`:''}</div>`}
  if(k==='jars'){const J=[[55,'Необх.'],[10,'Свобода'],[10,'Крупное'],[10,'Учёба'],[10,'Радость'],[5,'Подарки']];
    return`<div class="vz"><svg viewBox="0 0 300 128" class="vjar">${J.map((j,i)=>{const x=6+i*49,h=Math.max(6,j[0]/55*64),col=VC[(i+5)%6];return`<clipPath id="jc${i}"><path d="M${x+13} 14h18v7c8 3 11 9 11 17v40c0 4-3 6-6 6H${x+8}c-3 0-6-2-6-6V38c0-8 3-14 11-17z"/></clipPath><rect clip-path="url(#jc${i})" x="${x}" y="${84-h}" width="48" height="${h}" fill="${col}" opacity=".8"/><path d="M${x+13} 14h18v7c8 3 11 9 11 17v40c0 4-3 6-6 6H${x+8}c-3 0-6-2-6-6V38c0-8 3-14 11-17z" fill="none" stroke="currentColor" stroke-width="2"/><text x="${x+22}" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${j[0]}%</text><text x="${x+22}" y="120" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${j[1]}</text>`}).join('')}</svg></div>`}
- if(k==='myjars'){const ym=vMonth();if(!ym)return vNote('Добавьте доходы за месяц — и увидите, сколько положить в каждый кувшин.');const inc=incOf(ym);
+ if(k==='myjars'){const rj=rJars();if(rj)return jarsHtml(rj);const ym=vMonth();if(!ym)return vNote('Добавьте доходы за месяц — и увидите, сколько положить в каждый кувшин.');const inc=incOf(ym);
    const J=[[55,'🏠 Необходимое'],[10,'🗝️ Финансовая свобода'],[10,'🧳 Долгосрочные траты'],[10,'🎓 Образование'],[10,'🎉 Развлечения'],[5,'🎁 Подарки и помощь']];
    return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Доход за ${mn(ym)}: <b style="color:var(--ink)">${fmt(inc)}</b></p>${hRows(J.map((j,i)=>[j[1]+' · '+j[0]+'%',j[0],fmt(inc*j[0]/100),VC[(i+5)%6]]),55)}</div>`}
  if(k==='hours'){const h=hourRate();if(!h)return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Пример: доход 500 000 ₸ в месяц ≈ 2 976 ₸ в час</p>${hRows([[ '10 000 ₸',3.4,'3,4 ч'],['60 000 ₸',20,'20 ч'],['300 000 ₸',100,'100 ч ≈ 12 рабочих дней']],100)}</div>`;
@@ -691,6 +709,7 @@ function tipsSheet(g){
    <div class="tcar" id="tcar">${loop?cards+cards+cards:cards}</div>
    ${N>12?'<div class="tprog"><i></i></div>':`<div class="tdots">${P.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`}
    ${per?'<p class="lbl" style="text-align:center;margin:6px 0 0">Цифры в «Ваш план» считаются по вашим данным.</p>':''}`);
+  REOPEN=()=>tipsSheet(g);
   const ts=$('#tseg'),set=()=>ts.children[1].offsetLeft-ts.children[0].offsetLeft;
   const on=ts.children[1].querySelector('.on');ts.scrollLeft=on?on.offsetLeft-16:set();
   loopScroll(ts,set);
@@ -835,7 +854,7 @@ function drawChart(){
   s.innerHTML=g+line(b,'var(--mute)',2)+line(p,'var(--acc)',3);
 }
 function render(){
-  const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';hb.innerHTML=E;hb.setAttribute('aria-label',HIDE?'Показать цифры':'Скрыть цифры');const hl=$('#hideLbl');if(hl)hl.textContent=HIDE?'Показать цифры':'Скрыть цифры';hb.classList.toggle('on',HIDE)}
+  const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';[['#hideBtn','#hideLbl'],['#hideBtn2','#hideLbl2']].forEach(([b,l])=>{const x=$(b);if(!x)return;x.innerHTML=E;x.setAttribute('aria-label',HIDE?'Показать цифры':'Скрыть цифры');const y=$(l);if(y)y.textContent=HIDE?'Показать цифры':'Скрыть цифры';x.classList.toggle('on',HIDE)})}
   if(!loaded)return;
   $('#view').innerHTML={home,ops,ana,debts,pays,plan}[S.tab]();
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
@@ -846,7 +865,7 @@ function render(){
 
 /* ---------- окна ---------- */
 const ov=$('#ov'),sh=$('#sheet');
-const open=html=>{sh.innerHTML=html;ov.classList.add('open')};
+let REOPEN=null;const open=html=>{REOPEN=null;sh.innerHTML=html;ov.classList.add('open')};
 const close=()=>{ov.classList.remove('open');sh.innerHTML=''};
 ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -1043,10 +1062,13 @@ $('#fab').addEventListener('click',()=>txForm());
 $('#gear').addEventListener('click',settingsForm);
 $('#tipsTop').addEventListener('click',()=>tipsSheet());
 $('#hideBtn').addEventListener('click',()=>{HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(e){}render()});
+$('#hideBtn2').addEventListener('click',e=>{e.stopPropagation();HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(err){}render();if(REOPEN){const st=sh.scrollTop,f=REOPEN;f();sh.scrollTop=st}});
 $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-bk]')){backup();return}
   const am=e.target.closest('[data-am]');if(am){S.am=am.dataset.am;S.ps=S.pd=S.pc=null;render();return}
   const av=e.target.closest('[data-av]');if(av){S.av=av.dataset.av;render();return}
+  const mt=e.target.closest('[data-mth]');if(mt){S.mth=mt.dataset.mth;LS('fin-mth',S.mth);render();return}
+  const tg=e.target.closest('[data-tipsg]');if(tg){tipsSheet(tg.dataset.tipsg);return}
   const dd=e.target.closest('[data-day]');if(dd){const k=+dd.dataset.day;S.pd=S.pd===k?null:k;render();return}
   const pc=e.target.closest('[data-pc]');if(pc&&!e.target.closest('.dops')){const c=pc.dataset.pc;S.pc=S.pc===c?null:c;if(pc.dataset.seg!=null)S.ps=+pc.dataset.seg;render();return}
   const sg=e.target.closest('[data-seg]');if(sg){const k=+sg.dataset.seg;S.ps=(S.ps===k&&!sg.classList.contains('lrow'))?null:k;const fromList=sg.classList.contains('lrow');render();if(fromList){const c=$('.chart');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}return}

@@ -107,6 +107,9 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .vrow.tap{cursor:pointer;border-radius:10px;margin-left:-6px;margin-right:-6px;padding:4px 6px}.vrow.tap:active{background:var(--soft)}.chev{display:inline-block;color:var(--mute);font-size:16px;transition:transform .15s}
 .clsb{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font-size:12px;padding:1px 8px;cursor:pointer}
 .acc{border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--panel)}.acc summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}.acc summary::-webkit-details-marker{display:none}.acc summary::after{content:'›';color:var(--mute);font-size:22px;transition:transform .15s}.acc[open] summary::after{transform:rotate(90deg)}.accb{padding:0 16px 14px}.steps{padding-left:20px;margin:0 0 10px}.steps li{margin:6px 0}.steps b{color:var(--ink)}
+.smart{background:var(--soft);border-radius:16px;padding:10px;margin:0 0 12px}.smr{display:flex;gap:8px;align-items:flex-start}.smr textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--panel);color:var(--ink);resize:none;min-height:46px}.smm{width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:20px;flex:none;cursor:pointer}.smm.on{background:var(--acc);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.6}}
+.smi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.smi.bad{color:#e8590c;font-size:14px}.smic{font-size:22px;width:28px;text-align:center}.smi select{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:3px 6px;background:var(--panel);color:var(--ink);max-width:100%}.smi select.guess{border-style:dashed;border-color:var(--acc)}.smi small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.smi input{width:92px;text-align:right;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:5px 6px;background:var(--panel);color:var(--ink)}.smi button{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:0 2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;max-width:92vw}.toast button{border:0;background:none;color:var(--acc);font-weight:700;font:inherit;font-weight:700;cursor:pointer}
 .bkl{background:var(--soft);border-radius:12px;padding:4px 10px 8px;margin:2px 0 10px}.bko{padding:0 0 4px 12px;border-left:2px solid var(--line);margin:0 0 6px 14px}
 .vtab{width:100%;border-collapse:collapse;font-size:13px}.vtab th,.vtab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.vtab th:first-child,.vtab td:first-child{text-align:left;color:var(--mute)}
 .veq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;flex-wrap:wrap}.veq span{background:var(--soft);border-radius:8px;padding:6px 8px}.veq b{color:var(--good);font-size:18px}
@@ -475,7 +478,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=37;
+const APPV=38;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -897,6 +900,7 @@ function txForm(opts={}){
   const a=t?t.a:(opts.a||''),pp=t?.p??(l?Math.max(0,(opts.a||0)-l.balance*(l.rate||0)/1200):'');
   const bl=S.bills.find(b=>b.id===F.bill);
   open(`<h3><span>${t?'Изменить операцию':opts.loan?'Платёж по кредиту':bl?esc(bl.name):'Новая операция'}</span><span class="hb"><button class="btn sm primary" data-do="fS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
+   ${!t&&!opts.loan&&!bl&&!opts.draft?`<div class="smart"><div class="smr"><textarea id="smT" rows="2" placeholder="✨ Скажите или напишите: кофе 1500, такси 2400 с каспи, вчера продукты 18 тысяч"></textarea><button class="smm" id="smMic" aria-label="Голосом">🎤</button></div><div id="smPrev"></div></div>`:''}
    <div class="seg ${accs().length>1?'s3':''}"><button data-ft="e">Расход</button><button data-ft="i">Доход</button>${accs().length>1?'<button data-ft="x">Перевод</button>':''}</div>
    <input class="big" id="fA" inputmode="decimal" placeholder="0 ₸" value="${a?NF.format(a):''}" aria-label="Сумма">
    <div class="chips" id="fC"></div>
@@ -907,8 +911,9 @@ function txForm(opts={}){
    ${t?'':'<button class="btn" data-paste style="width:100%;margin-top:10px;font-weight:500">📋 Вставить операции из ChatGPT</button>'}
    <div class="acts"><p class="ferr" id="fErr" role="alert"></p>${t?'<button class="btn danger" id="fDel">Удалить</button>':''}<button class="btn primary" id="fS">Сохранить</button></div>`);
   F.pInit=pp;paintForm();
+  const smt=$('#smT');if(smt){smt.addEventListener('input',()=>{clearTimeout(SM.tm);SM.tm=setTimeout(smPaint,250)});if(!SM.bound){sh.addEventListener('change',smEdit);SM.bound=1}}
   if(opts.draft){const d=opts.draft;$('#fA').value=d.a||'';$('#fD').value=d.d||todayISO;if($('#fTm'))$('#fTm').value=d.tm||'';$('#fN').value=d.n||'';F.t=d.t;F.c=d.c;F.acc=d.acc;F.to=d.to;F.loan=d.loan;F.bill=d.bill;paintForm();return}
-  if(!t)setTimeout(()=>$('#fA')?.focus(),60);
+  if(!t&&!$('#smT'))setTimeout(()=>$('#fA')?.focus(),60);
 }
 const LOCK={exp:['Кредиты','Накопления','Другое'],inc:['Из запаса']};
 function catMan(draft,k){
@@ -1157,6 +1162,9 @@ sh.addEventListener('click',e=>{
   const cpb=e.target.closest('[data-copy]');if(cpb){const t=cpb.dataset.copy==='cld'?claudePrompt():gptPrompt(),out=cpb.nextElementSibling,show=()=>{out.innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly style="width:100%;min-height:160px"></textarea>';out.querySelector('textarea').value=t};
     try{navigator.clipboard.writeText(t).then(()=>{cpb.textContent='Скопировано ✓ — вставьте в инструкции'},show)}catch(err){show()}return}
   if(e.target.closest('[data-paste]')){pasteForm();return}
+  if(e.target.closest('#smMic')){smMic();return}
+  if(e.target.closest('#smAdd')){smAdd();return}
+  const sx=e.target.closest('[data-sx]');if(sx){const x=SM.items[+sx.dataset.sx];if(x)x.bad='x';sx.closest('.smi').remove();const ok=SM.items.filter(x=>!x.bad);const b=$('#smAdd');if(b){if(ok.length)b.textContent='Добавить '+ok.length+' '+plOp(ok.length);else b.remove()}SM.keep=true;return}
   if(e.target.closest('#psClip')){try{navigator.clipboard.readText().then(t=>{$('#psT').value=t;pastePrev()},()=>$('#psT').focus())}catch(err){$('#psT').focus()}return}
   if(e.target.closest('#psAdd')){const it=(F&&F.paste)||[];const n=applyInbox(it);if(n){persistAll();markDirty()}close();render();return}
   if(e.target.closest('#exp')){const t=csv();const show=()=>{$('#expOut').innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly></textarea>';$('#expOut textarea').value=t};
@@ -1337,6 +1345,107 @@ function chatBlock(){const gs=LS('fin-gs'),em='тот же, через кото�
     <button class="btn" data-copy="gpt" style="width:100%">Скопировать инструкцию</button><div class="cpo"></div>
     <button class="btn primary" data-paste style="width:100%;margin-top:8px">📋 Вставить из чата</button>
    </div></details>`}
+/* ---------- умный ввод (без ИИ, на правилах) ---------- */
+const NUMW={'ноль':0,'один':1,'одна':1,'одну':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'шестьсот':600,'семьсот':700,'восемьсот':800,'девятьсот':900,'полтора':1.5,'полторы':1.5};
+const KW=[
+ [['кофе','кофейн','starbucks','латте','капучин'],['Кофе с собой','Кафе и рестораны']],
+ [['бургер','шаурм','донер','kfc','макдон','mcdon','пицц','хот-дог','хотдог'],['Фастфуд','Кафе и рестораны']],
+ [['glovo','глово','wolt','волт','доставк'],['Доставка еды','Кафе и рестораны']],
+ [['кафе','ресторан','обед','ужин','завтрак','суши','бар','столов','чайхан','кальян'],['Кафе и рестораны']],
+ [['продукт','магнум','magnum','small','смолл','galmart','галмарт','арзан','анвар','супермаркет','магазин','хлеб','молок','мяс','овощ','фрукт','арбуз','яйц','сахар','круп','рынок','базар','продукты'],['Продукты']],
+ [['такси','яндекс','uber','убер','indrive','индрайв','индрайв'],['Такси']],
+ [['лрт','lrt','тарлан','автобус','онай','onay','метро','поезд','электричк','проезд','трамва','троллейб'],['Поезда и автобусы','Общественный транспорт']],
+ [['бензин','заправк','азс','helios','гелиос','sinooil','синоил','солярк','топлив','газпром'],['Авто и бензин']],
+ [['мойк','автомойк'],['Мойка авто','Авто и бензин']],[['парковк'],['Парковка','Авто и бензин']],[['штраф'],['Штрафы','Авто и бензин']],
+ [['аренд','квартплат'],['Аренда жилья']],
+ [['коммунал','комуслуг','свет','электроэнерг','отоплен','водоканал','ксk','кск','оси '],['Коммунальные услуги']],
+ [['связь','интернет','телефон','мобильн','beeline','билайн','kcell','кселл','activ','tele2','теле2','altel','алтел','казахтелеком'],['Связь и интернет']],
+ [['стомат','зуб'],['Стоматология','Здоровье']],
+ [['аптек','лекарств','врач','клиник','анализ','таблетк','витамин','больниц','медцентр'],['Здоровье']],
+ [['onefit','ванфит','фитнес','спортзал','бассейн','трениров','йог'],['Спортзал','Спорт','Здоровье']],
+ [['одежд','обув','кроссовк','куртк','футболк','брюк','джинс','плать','рубашк','zara','шорт','носк'],['Одежда']],
+ [['стрижк','барбер','парикмах','салон','маникюр','педикюр','косметик','крем','шампун','массаж','дифферин'],['Уход за собой']],
+ [['цвет'],['Цветы','Подарки']],[['подар'],['Подарки']],
+ [['кино','театр','концерт','боулинг','развлеч','аттракцион','квест'],['Развлечения']],
+ [['подписк','netflix','spotify','youtube','icloud','кинопоиск','chatgpt','claude','apple'],['Подписки']],
+ [['алимент'],['Алименты']],[['налог','опв','восмс','осмс','ипн','пеня','соцналог'],['Налоги и взносы']],
+ [['хозтовар','посуд','бытов','порошок'],['Хозтовары','Дом']],[['мебел'],['Мебель','Дом']],[['ремонт'],['Ремонт дома','Дом']],
+ [['школ'],['Школа','Дети','Семья']],[['детск','игрушк','садик'],['Дети','Семья']],
+ [['курс','обучен','учеб'],['Курсы','Образование']],[['книг'],['Книги','Образование']],
+ [['родител','маме','папе'],['Родителям','Семья']]];
+const KWI=[[['контор','фирм'],['Доход от конторы']],[['гонорар','клиент'],['Гонорары']],[['кэшбэк','кешбек','cashback'],['Кэшбэк','Прочие доходы']],[['зарплат','аванс','преми'],['Зарплата','Прочие доходы']]];
+const STOP=new Set(['потратил','потратила','купил','купила','заплатил','заплатила','оплатил','оплатила','за','на','с','со','в','во','и','по','тенге','тг','тнг','₸','руб','было','был','была','это','сегодня','вчера','позавчера','еще','ещё','пришло','получил','получила','мне','с каспи','рублей','тысяч','тысячи','тысяча','тыс','к','покупка','оплата','платёж','платеж','каспи','kaspi','халык','halyk','голд','gold','карта','карты','картой','счета','нал','наличными','мой','моя','моей','пришла','пришли','пришел','отложил','отложила','запас','копилку','от'].map(x=>x.replace(/ё/g,'е')));
+const smTok=s=>String(s||'').toLowerCase().replace(/ё/g,'е').match(/[a-zа-я0-9-]+/g)||[];
+let SMIDX=null,SMIDXN=-1;
+function smHist(){let n=0;for(const k in S.months)n+=S.months[k].length;if(SMIDX&&SMIDXN===n)return SMIDX;const M={};
+  for(const k in S.months)for(const t of S.months[k]){if(!t.n||t.t==='x'||t.loan)continue;for(const w of smTok(t.n)){if(w.length<3||STOP.has(w)||/^\d/.test(w))continue;const m=M[w]=M[w]||{};m[t.c]=(m[t.c]||0)+1}}
+  SMIDX=M;SMIDXN=n;return M}
+function smNum(s){ // число из текста: цифры или слова
+  let bestD=null;for(const m of s.matchAll(/(?<![a-zа-яё\d])(\d{1,3}(?:[  ]\d{3}(?!\d))+|\d+(?:[.,]\d+)?)(?:\s*(к|k|тыс[а-яё]*|т(?![а-яё])|млн|миллион[а-яё]*))?/gi)){let v=parseFloat(m[1].replace(/[  ]/g,'').replace(',','.'));const u=(m[2]||'').toLowerCase();if(/^(к|k|т|тыс)/.test(u))v*=1000;else if(/^(млн|милл)/.test(u))v*=1e6;if(!bestD||v>bestD.v)bestD={v,raw:m[0]}}
+  if(bestD)return bestD;
+  const w=s.toLowerCase().replace(/ё/g,'е').split(/\s+/);let best=null;
+  for(let i=0;i<w.length;i++){if(NUMW[w[i]]==null&&!/^(тысяч|тыс|миллион|млн)/.test(w[i]))continue;let total=0,cur=0,j=i,used=[],prevH=false,ok=false;
+    for(;j<w.length;j++){const x=w[j];if(NUMW[x]!=null){const v=NUMW[x];if(v>=100&&v<1000&&cur>0&&cur<100&&!prevH){total+=cur*1000;cur=v}else cur+=v;prevH=v>=100;ok=true;used.push(x)}
+      else if(/^тысяч|^тыс$/.test(x)){total+=(cur||1)*1000;cur=0;used.push(x);ok=true}else if(/^(миллион|млн)/.test(x)){total+=(cur||1)*1e6;cur=0;used.push(x);ok=true}else break}
+    if(ok){let v=total+cur;if(v<10&&used.some(u=>/^полтор/.test(u)))v*=1000;best={v,raw:used.join(' ')};break}}
+  return best}
+function smDate(s){const t=s.toLowerCase().replace(/ё/g,'е'),now=new Date(todayISO+'T12:00:00'),iso=d=>d.toISOString().slice(0,10),back=n=>{const d=new Date(now);d.setDate(d.getDate()-n);return iso(d)};
+  let m;if(/позавчера/.test(t))return{d:back(2),raw:'позавчера'};if(/вчера/.test(t))return{d:back(1),raw:'вчера'};if(/сегодня/.test(t))return{d:todayISO,raw:'сегодня'};
+  const WD=['воскресенье','понедельник','вторник','сред[уа]','четверг','пятниц[уа]','суббот[уа]'];for(let i=0;i<7;i++){const r=new RegExp('(?:во?\\s+)?'+WD[i]+'(?![а-я])');if(m=t.match(r)){const diff=(now.getDay()-i+7)%7;return{d:back(diff),raw:m[0]}}}
+  if(m=t.match(/(\d{1,2})\s*(янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек)[а-я]*/)){const mo=['янв','фев','мар','апр','ма','июн','июл','авг','сен','окт','ноя','дек'].findIndex(x=>m[2].startsWith(x))+1;let y=now.getFullYear();const d=`${y}-${pad(mo)}-${pad(+m[1])}`;return{d:d>todayISO?`${y-1}-${pad(mo)}-${pad(+m[1])}`:d,raw:m[0]}}
+  if((m=t.match(/(?<![\d.])(\d{1,2})\.(\d{2})(?:\.(\d{2,4}))?(?![\d.]|\s*(?:к|k|т|тыс|млн))/))&&+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31){let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;return{d:`${y}-${pad(+m[2])}-${pad(+m[1])}`,raw:m[0]}}
+  return null}
+const ACCAL={kaspi:['касп','kasp'],halyk:['халык','halyk'],alatau:['алатау','alatau'],jusan:['жусан','jusan'],freedom:['фридом','freedom'],forte:['форте','forte'],bcc:['бцк','bcc','центркредит'],home:['хоум','home credit'],eurasian:['евразийск','eurasian'],нал:['налич','нал ']};
+const accAl=a=>{const n=(a.name||'').toLowerCase().replace(/ё/g,'е'),id=String(a.id||'').toLowerCase(),L=[n.split(/\s+/)[0].slice(0,4),id];for(const k in ACCAL)if(n.includes(k)||id.includes(k)||ACCAL[k].some(x=>n.includes(x)))L.push(...ACCAL[k]);return L.filter(x=>x&&x.length>=3)};
+const accPos=(a,w)=>{let p=-1;for(const x of accAl(a)){const i=w.indexOf(x);if(i>=0&&(p<0||i<p))p=i}return p};
+function smAcc(t){const w=' '+t.toLowerCase().replace(/ё/g,'е');return accs().filter(a=>accPos(a,w)>=0).sort((a,b)=>accPos(a,w)-accPos(b,w))}
+function smPick(list,k){const L=S.settings[k];return list.find(c=>L.includes(c))||null}
+function smCat(words,ty){const k=ty==='i'?'inc':'exp',L=S.settings[k],learn=S.settings.learn||{};
+  for(const w of words)if(learn[w]&&L.includes(learn[w]))return learn[w];
+  const H=smHist();let best=null,bs=0;for(const w of words){const m=H[w];if(!m)continue;for(const c in m)if(L.includes(c)&&m[c]>bs){bs=m[c];best=c}}if(best&&bs>=1)return best;
+  const T=words.join(' ');for(const [st,cats] of (ty==='i'?KWI:KW))if(st.some(s=>words.some(w=>w.startsWith(s))||(s.includes(' ')&&T.includes(s)))){const c=smPick(cats,k);if(c)return c}
+  for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.some(s=>words.some(w=>w.startsWith(s))))return c}
+  return null}
+function smParse(text){const out=[];let ctxD=null;
+  const segs=String(text||'').split(/;|\n|,\s+|\.\s+|\s+и\s+|\s+плюс\s+|\s+ещ[её]\s+/i).map(s=>s.trim()).filter(Boolean);
+  for(let seg of segs){let s=' '+seg+' ';const dt=smDate(s);if(dt){ctxD=dt.d;s=s.replace(dt.raw,' ')}
+    let tm=null,mm=s.match(/\bв?\s?(\d{1,2})[:](\d{2})\b/);if(mm){tm=pad(+mm[1])+':'+mm[2];s=s.replace(mm[0],' ')}
+    const nm=smNum(s);if(!nm||!nm.v){if(!dt)out.push({bad:seg});continue}s=s.replace(nm.raw,' ');
+    const low=s.toLowerCase().replace(/ё/g,'е');let ty=/(^|\s)(пришл|получил|зарплат|гонорар|доход|поступ|пополнен|вернул[аи]?\s+мне|кэшбэк|кешбек|аванс|преми)/.test(low)?'i':'e';
+    const ac=smAcc(low);let it={type:'tx',t:ty,a:Math.round(nm.v),d:ctxD||todayISO};if(tm)it.tm=tm;
+    if(/перев[её]л|перекинул|перевод|скинул/.test(low)&&ac.length>=2){const w=' '+low,na=accAl(ac[0]).some(x=>new RegExp('на\\s+'+x).test(w)),[fr,to]=na?[ac[1],ac[0]]:[ac[0],ac[1]];it.t='x';it.acc=fr.id;it.to=to.id;it.c='Перевод'}
+    else if(ac.length)it.acc=ac[0].id;
+    if(it.t!=='x'&&/(отлож|в запас|в копилк|накопл)/.test(low)){it.t='e';it.c=JAR_IN}
+    else if(it.t!=='x'&&/(из запаса|из копилк)/.test(low)){it.t='i';it.c=JAR_OUT}
+    const words=smTok(low).filter(w=>w.length>=2&&!STOP.has(w)&&!/^\d/.test(w)&&!accs().some(a=>accAl(a).some(x=>w.startsWith(x.trim()))));
+    if(it.t==='e'&&!it.c){const lt=smTok(low),l=S.loans.filter(l=>l.balance>0).find(l=>{const n=smTok(l.name).filter(x=>x.length>=3&&x!=='кредит'&&x!=='банк');return n.some(x=>/^\d+$/.test(x)?lt.includes(x):words.some(w=>w.startsWith(x.slice(0,4))))});
+      if(l&&/кредит|рассрочк|плат|погаш|долг|займ/.test(low+' '+l.name.toLowerCase())){it.c='Кредиты';it.loan=l.id;it.p=Math.max(0,Math.round(it.a-l.balance*(l.rate||0)/1200))}}
+    if(!it.c&&it.t==='e'&&words.some(w=>/^(лрт|lrt|тарлан|автобус|онай|onay|метро|поезд|электричк|проезд)/.test(w))&&!smPick(['Поезда и автобусы','Общественный транспорт'],'exp'))it.c='Поезда и автобусы';
+    if(!it.c){it.c=smCat(words,it.t);it.guess=!it.c;if(!it.c)it.c=it.t==='i'?(S.settings.inc.includes('Прочие доходы')?'Прочие доходы':S.settings.inc[0]):'Другое'}
+    const note=words.filter(w=>!/^(расход|доход|кредит|платеж|перевод|перевел)$/.test(w)).join(' ');it.n=note.length>60?note.slice(0,60):note;it.words=words;
+    if(!it.tm&&it.d===todayISO)it.tm=hm(Date.now());
+    out.push(it)}
+  return out}
+let SM={items:[],bound:0};
+function smPaint(){const box=$('#smPrev');if(!box)return;const T=$('#smT').value.trim();if(!T){box.innerHTML='';SM.items=[];return}
+  SM.items=smParse(T);const ok=SM.items.filter(x=>!x.bad);
+  const opts=(ty,c)=>(ty==='i'?S.settings.inc:S.settings.exp).map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('');
+  box.innerHTML=`${SM.items.map((x,i)=>x.bad?`<div class="smi bad">⚠ Не понял сумму: «${esc(x.bad)}»</div>`:`<div class="smi"><span class="smic">${x.t==='x'?'🔁':catEm(x.c)}</span><div class="grow">${x.t==='x'?`<b>Перевод</b>`:`<select data-sc="${i}" class="${x.guess?'guess':''}">${opts(x.t,x.c)}</select>`}<small>${x.t==='i'?'доход · ':''}${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.acc?' · '+esc(accNm(x.acc)):''}${x.to?' → '+esc(accNm(x.to)):''}${x.loan?' · '+esc((S.loans.find(l=>l.id===x.loan)||{}).name||''):''}${x.n?' · '+esc(x.n):''}</small></div><input data-sa="${i}" inputmode="decimal" value="${NF.format(x.a)}"><button data-sx="${i}" aria-label="Убрать">×</button></div>`).join('')}
+   ${ok.length?`<button class="btn primary" id="smAdd" style="width:100%;margin-top:8px">Добавить ${ok.length} ${plOp(ok.length)}</button>`:''}${SM.items.some(x=>x.guess)?'<p class="lbl" style="margin:6px 0 0">Категорию с пунктиром я угадал не точно — проверьте. Ваши исправления запоминаются.</p>':''}`}
+function smAdd(){const ok=SM.items.filter(x=>!x.bad);if(!ok.length)return;const learn={...(S.settings.learn||{})},ids=[];
+  ok.forEach(x=>{x.id='s-'+uidGen();ids.push(x.id);if(x.t!=='x'&&x.c!==JAR_IN&&x.c!==JAR_OUT&&!x.loan)(x.words||[]).filter(w=>w.length>=3).forEach(w=>{delete learn[w];learn[w]=x.c})});
+  const ks=Object.keys(learn);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete learn[k]);S.settings.learn=learn;saveSettings();
+  const n=applyInbox(ok.map(x=>{const o={...x};delete o.words;delete o.guess;return o}));
+  ids.forEach(id=>{const f=findTx(id);if(f)f.t.src='smart'});
+  persistAll();markDirty();close();render();toast(`Добавлено: ${n} ${plOp(n)}`,'Отменить',()=>{ids.forEach(id=>{const o=findTx(id);if(o){if(o.t.loan&&o.t.p)applyP(o.t.loan,o.t.p,1);S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==id)}S.del[id]=Date.now()});persistAll();markDirty();render()})}
+function toast(msg,btn,fn){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>${btn?`<button>${esc(btn)}</button>`:''}`;document.body.appendChild(t);
+  if(btn)t.querySelector('button').onclick=()=>{fn&&fn();t.remove()};setTimeout(()=>t.remove(),7000)}
+function smEdit(e){const sc=e.target.closest('[data-sc]');if(sc){const x=SM.items[+sc.dataset.sc];if(x){x.c=sc.value;x.guess=false;sc.classList.remove('guess');const ic=sc.closest('.smi').querySelector('.smic');if(ic)ic.textContent=catEm(x.c)}return}
+  const sa=e.target.closest('[data-sa]');if(sa){const x=SM.items[+sa.dataset.sa];const v=pAmt(sa.value);if(x&&v)x.a=Math.round(v)}}
+function smMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT');
+  if(!SR){T.focus();toast('Нажмите 🎤 на клавиатуре iPhone и говорите');return}
+  try{const r=new SR();r.lang='ru-RU';r.interimResults=true;r.continuous=false;const base=T.value?T.value.trim()+', ':'';const b=$('#smMic');b.classList.add('on');
+    r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;T.value=base+s;smPaint()};r.onend=()=>b.classList.remove('on');r.onerror=()=>{b.classList.remove('on');T.focus();toast('Нажмите 🎤 на клавиатуре iPhone и говорите')};r.start()}catch(e){T.focus()}}
 function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
   const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';

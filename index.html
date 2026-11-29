@@ -106,6 +106,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .vtr.mk{margin-top:22px}.vtr u em{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:11px;font-style:normal;font-weight:700;color:var(--ink);background:var(--soft);border-radius:5px;padding:0 4px;line-height:15px;white-space:nowrap}
 .vrow.tap{cursor:pointer;border-radius:10px;margin-left:-6px;margin-right:-6px;padding:4px 6px}.vrow.tap:active{background:var(--soft)}.chev{display:inline-block;color:var(--mute);font-size:16px;transition:transform .15s}
 .clsb{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font-size:12px;padding:1px 8px;cursor:pointer}
+.acc{border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--panel)}.acc summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}.acc summary::-webkit-details-marker{display:none}.acc summary::after{content:'›';color:var(--mute);font-size:22px;transition:transform .15s}.acc[open] summary::after{transform:rotate(90deg)}.accb{padding:0 16px 14px}.steps{padding-left:20px;margin:0 0 10px}.steps li{margin:6px 0}.steps b{color:var(--ink)}
 .bkl{background:var(--soft);border-radius:12px;padding:4px 10px 8px;margin:2px 0 10px}.bko{padding:0 0 4px 12px;border-left:2px solid var(--line);margin:0 0 6px 14px}
 .vtab{width:100%;border-collapse:collapse;font-size:13px}.vtab th,.vtab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.vtab th:first-child,.vtab td:first-child{text-align:left;color:var(--mute)}
 .veq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;flex-wrap:wrap}.veq span{background:var(--soft);border-radius:8px;padding:6px 8px}.veq b{color:var(--good);font-size:18px}
@@ -474,7 +475,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=35;
+const APPV=36;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1153,8 +1154,8 @@ sh.addEventListener('click',e=>{
   const rm=e.target.closest('[data-rm]');if(rm){const k=rm.dataset.rm;S.settings[k]=S.settings[k].filter(c=>c!==rm.dataset.c);saveSettings();settingsForm();return}
   const ad=e.target.closest('[data-add]');if(ad){const k=ad.dataset.add,inp=$(k==='exp'?'#nE':'#nI'),v=inp.value.trim().slice(0,40);if(v&&!S.settings[k].includes(v)){S.settings[k]=[...S.settings[k].filter(c=>c!=='Другое'),v,...(S.settings[k].includes('Другое')?['Другое']:[])];saveSettings()}settingsForm();return}
   const bk=e.target.closest('[data-bk]');if(bk){backup(bk);return}
-  if(e.target.closest('#gptCopy')){const t=gptPrompt(),show=()=>{$('#gptOut').innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly style="width:100%;min-height:160px"></textarea>';$('#gptOut textarea').value=t};
-    try{navigator.clipboard.writeText(t).then(()=>{e.target.textContent='Скопировано ✓ — вставьте в ChatGPT'},show)}catch(err){show()}return}
+  const cpb=e.target.closest('[data-copy]');if(cpb){const t=cpb.dataset.copy==='cld'?claudePrompt():gptPrompt(),out=cpb.nextElementSibling,show=()=>{out.innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly style="width:100%;min-height:160px"></textarea>';out.querySelector('textarea').value=t};
+    try{navigator.clipboard.writeText(t).then(()=>{cpb.textContent='Скопировано ✓ — вставьте в инструкции'},show)}catch(err){show()}return}
   if(e.target.closest('[data-paste]')){pasteForm();return}
   if(e.target.closest('#psClip')){try{navigator.clipboard.readText().then(t=>{$('#psT').value=t;pastePrev()},()=>$('#psT').focus())}catch(err){$('#psT').focus()}return}
   if(e.target.closest('#psAdd')){const it=(F&&F.paste)||[];const n=applyInbox(it);if(n){persistAll();markDirty()}close();render();return}
@@ -1286,17 +1287,56 @@ function pasteForm(){
 function pastePrev(){const it=chatRows(parsePaste($('#psT').value),'p-').filter(x=>x&&x.type==='tx'),nw=it.filter(x=>!findTx(String(x.id))&&!S.del[x.id]);F={paste:it};
   $('#psAdd').disabled=!nw.length;$('#psAdd').textContent=nw.length?'Добавить '+nw.length:'Добавить';
   $('#psPrev').innerHTML=it.length?`<p class="lbl" style="margin:10px 0 2px">Найдено операций: ${it.length}${it.length>nw.length?' · уже есть: '+(it.length-nw.length):''}</p>`+it.map(x=>{const old=findTx(String(x.id))||S.del[x.id];return`<div class="row" style="padding:7px 0;${old?'opacity:.45':''}"><div class="grow">${catEm(x.c||'Перевод')} ${esc(x.t==='x'?'Перевод':x.c)}<small>${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.n?' · '+esc(x.n):''}</small></div><span class="amt ${x.t==='i'?'pos':''}">${x.t==='i'?'+':x.t==='x'?'':'−'}${fmt(num(x.a))}</span></div>`}).join(''):($('#psT').value.trim()?'<p class="lbl" style="margin-top:10px">Не нашёл операций. Нужны строки вида: дата; время; тип; сумма; категория; комментарий; счёт.</p>':'')}
-function chatBlock(){const gs=LS('fin-gs');
-  return`<h2 style="margin-top:22px">🤖 ChatGPT и другие чаты</h2>
-   <p class="lbl">Пишите или говорите ChatGPT, что потратили или получили, — он сам внесёт это в приложение.</p>
-   <ol class="lbl" style="padding-left:20px;margin:6px 0">
-    <li>В ChatGPT подключите Google Диск — тот же аккаунт Google, что и здесь${LS('fin-email')?' ('+esc(LS('fin-email'))+')':''}. Запись в таблицы доступна на платных тарифах ChatGPT.</li>
-    <li>Создайте в ChatGPT проект «Мои финансы» и вставьте в его инструкции текст по кнопке ниже.</li>
-    <li>Пишите: «кофе 1500, такси 2400 с Kaspi». ChatGPT добавит строки в таблицу «${GS}», приложение заберёт их при обновлении.</li></ol>
-   <button class="btn primary" id="gptCopy" style="width:100%;margin-top:6px">Скопировать инструкцию для ChatGPT</button><div id="gptOut"></div>
-   ${gs?`<a class="btn" href="https://docs.google.com/spreadsheets/d/${gs}/edit" target="_blank" rel="noopener" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;text-decoration:none">Открыть таблицу «${GS}»</a>`:'<p class="lbl" style="margin-top:8px">Таблица «'+GS+'» появится на Google Диске после синхронизации.</p>'}
-   <p class="lbl" style="margin-top:10px">Бесплатный ChatGPT, Gemini и другие чаты: попросите выдать строки по той же инструкции, скопируйте ответ и нажмите:</p>
-   <button class="btn" data-paste style="width:100%;margin-top:6px">📋 Вставить из чата</button>`}
+function claudePrompt(){const em=LS('fin-email')||'мой аккаунт Google',ln=S.loans.filter(l=>l.balance>0);
+  return`Ты помогаешь мне вести учёт денег в приложении «Мои финансы». Данные лежат на моём Google Диске (${em}) в папке «Мои финансы».
+
+Когда я сообщаю о расходе, доходе или переводе (текстом, голосом, фото чека или выпиской), создай в папке «Мои финансы» НОВЫЙ файл с именем inbox-ГГГГ-ММ-ДД-коротко.json (тип application/json, не превращать в Google Документ) с таким содержимым:
+{"app":"moi-finansy-inbox","items":[
+ {"type":"tx","id":"c-уникальный-id","t":"e","a":1500,"c":"Кафе и рестораны","d":"ГГГГ-ММ-ДД","tm":"14:30","n":"кофе","acc":"kaspi"}
+]}
+
+Поля: t — "e" расход, "i" доход, "x" перевод между счетами (тогда acc — откуда, to — куда); a — сумма числом; c — категория; d — дата; tm — время, если известно; n — комментарий; acc — id счёта. Платёж по кредиту: c "Кредиты" и loan — id кредита.
+
+Категории расходов: ${S.settings.exp.join(', ')}.
+Категории доходов: ${S.settings.inc.join(', ')}.
+Счета (id — название): ${accs().map(a=>a.id+' — '+a.name).join('; ')||'kaspi — Kaspi'}.${ln.length?'\nКредиты (id — название): '+ln.map(l=>l.id+' — '+l.name).join('; ')+'.':''}
+
+Правила:
+— id каждой записи уникальный и никогда не повторяется.
+— Дата не названа — сегодняшняя. Категорию бери из списка, если не подходит — «Другое».
+— Другие файлы в папке не меняй и не удаляй.
+— Исправить запись: в новом файле {"type":"del","id":"старый id"} и новая запись с новым id.
+— В конце коротко перечисли, что записал.`}
+function chatBlock(){const gs=LS('fin-gs'),em=LS('fin-email')?esc(LS('fin-email')):'тот же, что в этом приложении';
+  return`<h2 style="margin-top:22px">🤖 Вносить через ИИ-чат</h2>
+   <p class="lbl" style="margin:0 0 6px">Пишите или говорите чату, что потратили или получили, — он сам внесёт это сюда. Выберите свой чат:</p>
+   <details class="acc"><summary>ChatGPT</summary><div class="accb">
+    <ol class="lbl steps">
+     <li>В ChatGPT нажмите на свой профиль (аватар) → <b>Настройки</b> → <b>Приложения</b> (Apps).</li>
+     <li>Найдите <b>Google Drive</b> → <b>Подключить</b> → войдите в Google (аккаунт ${em}) и разрешите доступ к файлам, включая создание и изменение.</li>
+     <li>Слева нажмите <b>Проекты</b> → <b>Новый проект</b> → назовите «Мои финансы».</li>
+     <li>Откройте настройки проекта → <b>Инструкции</b> → вставьте текст по кнопке ниже.</li>
+     <li>Пишите в этом проекте: «кофе 1500, такси 2400 с Kaspi». ChatGPT добавит строки в таблицу «${GS}», а приложение заберёт их, когда нажмёте <b>Обновить</b>.</li></ol>
+    <p class="lbl">Запись в Google Таблицы работает на платных тарифах ChatGPT.</p>
+    <button class="btn primary" data-copy="gpt" style="width:100%">Скопировать инструкцию для ChatGPT</button><div class="cpo"></div>
+    ${gs?`<a class="btn" href="https://docs.google.com/spreadsheets/d/${gs}/edit" target="_blank" rel="noopener" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;text-decoration:none">Открыть таблицу «${GS}»</a>`:'<p class="lbl" style="margin-top:8px">Таблица «'+GS+'» появится на Google Диске после синхронизации.</p>'}
+   </div></details>
+   <details class="acc"><summary>Claude</summary><div class="accb">
+    <ol class="lbl steps">
+     <li>Откройте Claude (claude.ai или приложение) → <b>Настроить</b> (Customize) → <b>Коннекторы</b> (Connectors).</li>
+     <li>Найдите <b>Google Drive</b> → <b>Подключить</b> → войдите в Google (аккаунт ${em}) и разрешите доступ.</li>
+     <li>Создайте <b>Проект</b> «Мои финансы» → в <b>инструкции проекта</b> вставьте текст по кнопке ниже.</li>
+     <li>Пишите в этом проекте: «кофе 1500, такси 2400 с Kaspi». Claude создаст файл в папке «Мои финансы», а приложение заберёт его, когда нажмёте <b>Обновить</b>.</li></ol>
+    <button class="btn primary" data-copy="cld" style="width:100%">Скопировать инструкцию для Claude</button><div class="cpo"></div>
+   </div></details>
+   <details class="acc"><summary>Бесплатный ChatGPT, Gemini и другие</summary><div class="accb">
+    <ol class="lbl steps">
+     <li>Скопируйте инструкцию для ChatGPT кнопкой ниже и вставьте её в чат первым сообщением.</li>
+     <li>Напишите траты — чат ответит строками операций. Скопируйте ответ.</li>
+     <li>Нажмите <b>Вставить из чата</b> — проверьте список и нажмите <b>Добавить</b>.</li></ol>
+    <button class="btn" data-copy="gpt" style="width:100%">Скопировать инструкцию</button><div class="cpo"></div>
+    <button class="btn primary" data-paste style="width:100%;margin-top:8px">📋 Вставить из чата</button>
+   </div></details>`}
 function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
   const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';

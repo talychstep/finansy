@@ -482,7 +482,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=39;
+const APPV=40;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -839,7 +839,10 @@ const PGSUG=['Страховка','Детский сад и школа','Кру�
 const PGE={'Налоги и взносы':'🧾','Аренда квартиры':'🏠','Коммунальные услуги':'💡','Связь и интернет':'📶','Подписки':'🔁','Страховка':'🛡️','Детский сад и школа':'🎒','Кружки и секции':'⚽','Ипотека':'🏦','Помощь родителям':'👵','Алименты':'👶','Обслуживание авто':'🚗','Спортзал':'🏋️','Домашние животные':'🐾','Другие платежи':'📌'};
 const PGCAT={'Аренда квартиры':'Аренда жилья','Детский сад и школа':'Школа','Обслуживание авто':'Авто и бензин'};
 const CAT2PG={'Аренда жилья':'Аренда квартиры'};
-const pgEm=n=>PGE[n]||(EM[n]?catEm(n):'📌');
+const pgEm=n=>(S.settings.pgIcons||{})[n]||PGE[n]||(EM[n]?catEm(n):'📌');
+const PGICONS=['🧾','🏠','💡','📶','🔁','🛡️','🎒','⚽','🏦','👵','👶','🚗','🏋️','🐾','💊','🦷','📚','🎓','🎵','🎨','💳','📱','🚌','🅿️','⛽','🛠️','🧹','🍼','🎁','✈️','💼','🤝','❤️','📌'];
+const pgIconGrid=sel=>`<div class="icg" style="margin-bottom:12px">${PGICONS.map(e=>`<button data-pgi="${e}" class="${e===sel?'on':''}" aria-label="Иконка ${e}">${e}</button>`).join('')}</div>`;
+function pgSetIcon(n,ic){if(!ic)return;const m={...(S.settings.pgIcons||{})};m[n]=ic;S.settings.pgIcons=m}
 const billGrp=b=>b.grp||CAT2PG[b.cat]||b.cat||'Другие платежи';
 function pgList(){if(Array.isArray(S.settings.pgroups))return S.settings.pgroups;const L=[...DEFPG];S.bills.forEach(b=>{const g=billGrp(b);if(!L.includes(g))L.push(g)});return L}
 function pgSave(L){S.settings.pgroups=L;saveSettings()}
@@ -871,7 +874,7 @@ function pgSection(g,y,isOpen){const bills=S.bills.filter(b=>billGrp(b)===g),isT
      ${!n?`<p class="empty" style="margin:6px 0">${isTax?'Добавьте налоги и взносы: название, КНП и сумму. Потом отмечайте оплату по месяцам.':'Добавьте платёж: название, сумму и день оплаты.'}</p>`:''}
      <div style="display:flex;gap:8px;margin-top:10px">${isTax?`<button class="btn" data-taxnew="${esc(y)}" style="flex:1">+ Налог</button>`:''}<button class="btn" data-addbill="${esc(g)}" style="flex:1">+ ${isTax?'Платёж':'Добавить платёж'}</button></div>
      ${yt.length?`<details class="acc" style="margin-top:10px"><summary>История оплат за ${y}: ${fmt(yt.reduce((s,t)=>s+t.a,0))}</summary>${yt.map(t=>`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer"><div class="grow">${esc(t.n||'Налог')}<small>${dayLabel(t.d)}</small></div><span class="amt">${fmt(t.a)}</span></div>`).join('')}</details>`:''}
-     <div class="pgf">${g==='Другие платежи'?'':`<button data-pgren="${esc(g)}">✎ Переименовать</button><button data-pgdel="${esc(g)}">Убрать раздел</button>`}</div></div>`}
+     <div class="pgf">${g==='Другие платежи'?'':`<button data-pgren="${esc(g)}">✎ Название и иконка</button><button data-pgdel="${esc(g)}">Убрать раздел</button>`}</div></div>`}
   return`<div class="card pg ${isOpen?'open':''}"><button class="pgh" data-pg="${esc(g)}" aria-expanded="${isOpen}"><span class="pge">${pgEm(g)}</span><span class="grow"><b>${esc(g)}</b><small>${n?n+' '+plW(n,['платёж','платежа','платежей'])+' · ':''}${sub}</small></span><span class="chev">›</span></button>${body}</div>`}
 const plW=(n,f)=>{n=Math.abs(n)%100;const k=n%10;return f[n>10&&n<20?2:k===1?0:k>=2&&k<=4?1:2]};
 function pays(){
@@ -885,17 +888,20 @@ function pays(){
   ${groups.map(g=>pgSection(g,y,op.includes(g))).join('')}
   <button class="btn" data-pgadd style="width:100%;margin:4px 0 12px">＋ Добавить раздел</button>`}
 function pgToggle(g){let o=pgOpen();o=o.includes(g)?o.filter(x=>x!==g):[...o,g];localStorage.setItem('fin-pgo',JSON.stringify(o));const sc=window.scrollY;render();window.scrollTo(0,sc)}
-function pgAddForm(){const L=pgList();F={pgadd:1};
+function pgAddForm(){const L=pgList();F={pgadd:1,pgi:'📌'};
   open(`<h3><span>Новый раздел платежей</span><button class="x" aria-label="Закрыть">×</button></h3>
    <p class="lbl" style="margin:0 0 6px">Своё название</p>
-   <div class="acts" style="margin:0 0 12px"><input class="search" id="pgN" placeholder="Например: Садик дочки, Ипотека" style="margin:0;flex:1" maxlength="40"><button class="btn primary" id="pgOk">Добавить</button></div>
-   <p class="lbl" style="margin:0 0 6px">Или выберите</p><div class="chips">${[...DEFPG,...PGSUG].filter(g=>!L.includes(g)).map(g=>`<button data-pgpick="${esc(g)}">${pgEm(g)} ${esc(g)}</button>`).join('')||'<span class="lbl">Все готовые разделы уже добавлены</span>'}</div>`)}
-function pgAdd(nm){nm=String(nm||'').trim().slice(0,40);if(!nm){$('#pgN')?.focus();return}const L=pgList();if(!L.includes(nm))pgSave([...L,nm]);
+   <input class="search" id="pgN" placeholder="Например: Садик дочки, Ипотека" style="margin:0 0 10px;width:100%" maxlength="40" enterkeyhint="done">
+   <p class="lbl" style="margin:0 0 6px">Выберите иконку</p>${pgIconGrid('📌')}
+   <button class="btn primary" id="pgOk" style="width:100%;margin-bottom:18px">Добавить раздел</button>
+   <p class="lbl" style="margin:0 0 6px">Или выберите готовый — добавится сразу</p><div class="chips">${[...DEFPG,...PGSUG].filter(g=>!L.includes(g)).map(g=>`<button data-pgpick="${esc(g)}">${pgEm(g)} ${esc(g)}</button>`).join('')||'<span class="lbl">Все готовые разделы уже добавлены</span>'}</div>`)}
+function pgAdd(nm,ic){nm=String(nm||'').trim().slice(0,40);if(!nm){const i=$('#pgN');if(i){i.focus();i.placeholder='Сначала впишите название'}return}const L=pgList();pgSetIcon(nm,ic);if(!L.includes(nm))pgSave([...L,nm]);else saveSettings();
   const o=pgOpen();if(!o.includes(nm))localStorage.setItem('fin-pgo',JSON.stringify([...o,nm]));close();render()}
-function pgRen(g){F={pgren:g};open(`<h3><span>Переименовать раздел</span><button class="x" aria-label="Закрыть">×</button></h3>
-   <label class="f">Название<input id="pgR" value="${esc(g)}" maxlength="40"></label><div class="acts"><button class="btn primary" id="pgRok">Сохранить</button></div>`);setTimeout(()=>$('#pgR')?.focus(),60)}
-function pgRenSave(){const g=F.pgren,nm=$('#pgR').value.trim().slice(0,40);if(!nm||nm===g)return close();const L=pgList();if(L.includes(nm)){toast('Такой раздел уже есть');return}
-  if(g==='Налоги и взносы'&&S.taxes.length){PGE[nm]=PGE[nm]||'🧾'}
+function pgRen(g){F={pgren:g,pgi:pgEm(g)};open(`<h3><span>Изменить раздел</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <label class="f">Название<input id="pgR" value="${esc(g)}" maxlength="40" ${g==='Налоги и взносы'?'readonly':''}></label>${g==='Налоги и взносы'?'<p class="lbl" style="margin:-6px 0 10px">У налогов название не меняется — можно выбрать иконку.</p>':''}
+   <p class="lbl" style="margin:0 0 6px">Иконка</p>${pgIconGrid(pgEm(g))}<div class="acts"><button class="btn primary" id="pgRok">Сохранить</button></div>`)}
+function pgRenSave(){const g=F.pgren,nm=$('#pgR').value.trim().slice(0,40)||g,L=pgList();if(nm!==g&&L.includes(nm)){toast('Такой раздел уже есть');return}
+  pgSetIcon(nm,F.pgi);if(nm===g){saveSettings();close();render();return}
   pgSave(L.map(x=>x===g?nm:x));S.bills.forEach(b=>{if(billGrp(b)===g){b.grp=nm;b.u=Date.now()}});saveBills();
   let o=pgOpen().map(x=>x===g?nm:x);localStorage.setItem('fin-pgo',JSON.stringify(o));close();render()}
 function pgDel(g,btn){const L=pgList(),bills=S.bills.filter(b=>billGrp(b)===g);
@@ -1189,10 +1195,7 @@ $('#view').addEventListener('click',e=>{
   const pgh=e.target.closest('[data-pg]');if(pgh){pgToggle(pgh.dataset.pg);return}
   const ab=e.target.closest('[data-addbill]');if(ab){billForm(null,ab.dataset.addbill);return}
   if(e.target.closest('[data-pgadd]')){pgAddForm();return}
-  const pk=e.target.closest('[data-pgpick]');if(pk){pgAdd(pk.dataset.pgpick);return}
-  if(e.target.closest('#pgOk')){pgAdd($('#pgN').value);return}
   const pr=e.target.closest('[data-pgren]');if(pr){pgRen(pr.dataset.pgren);return}
-  if(e.target.closest('#pgRok')){pgRenSave();return}
   const pd=e.target.closest('[data-pgdel]');if(pd){pgDel(pd.dataset.pgdel,pd);return}
   const bb=e.target.closest('[data-bill]');if(bb){billForm(bb.dataset.bill);return}
   if(e.target.closest('#addBill')){billForm();return}
@@ -1206,6 +1209,10 @@ $('#view').addEventListener('input',e=>{
   if(e.target.id==='extra'){clearTimeout(exT);exT=setTimeout(()=>{S.settings.extra=Math.max(0,Math.round(num(e.target.value)));saveSettings();render();const el=$('#extra');el.focus();el.setSelectionRange(el.value.length,el.value.length)},700)}
 });
 sh.addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pgpick]');if(pk){pgAdd(pk.dataset.pgpick,PGE[pk.dataset.pgpick]);return}
+  if(e.target.closest('#pgOk')){pgAdd($('#pgN').value,F.pgi);return}
+  if(e.target.closest('#pgRok')){pgRenSave();return}
+  const pgi=e.target.closest('[data-pgi]');if(pgi){F.pgi=pgi.dataset.pgi;sh.querySelectorAll('[data-pgi]').forEach(b=>b.classList.toggle('on',b===pgi));return}
   const dd=e.target.closest('[data-do]');if(dd){const t=document.getElementById(dd.dataset.do);if(t)t.click();return}
   const ft=e.target.closest('[data-ft]');if(ft){F.t=ft.dataset.ft;paintForm();return}
   const fc=e.target.closest('[data-fc]');if(fc){F.c=fc.dataset.fc;paintForm();return}
@@ -1644,7 +1651,19 @@ readHash();
 goLocal();
 loadTok();if(!tok&&trySilent()){}else sync();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
+/* авто-обновление: при каждом возврате в приложение проверяем, не вышла ли новая версия */
+let UPCHK=0;
+async function checkUpdate(){if(location.protocol!=='https:'||Date.now()-UPCHK<20000)return;UPCHK=Date.now();
+  try{const t=await fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const v=+((t.match(/finansy-v(\d+)/)||[])[1]||0);if(!v||v<=APPV)return;
+    try{const rg=await navigator.serviceWorker?.getRegistration();await rg?.update()}catch(e){}
+    const busy=ov.classList.contains('open')||LS('fin-dirty');
+    let rl=0;try{rl=+(sessionStorage.getItem('fin-rl-'+v)||0)}catch(e){}
+    if(!busy&&Date.now()-rl>120000){try{sessionStorage.setItem('fin-rl-'+v,String(Date.now()))}catch(e){}await new Promise(r=>setTimeout(r,800));location.reload();return}
+    if(document.querySelector('.upd'))return;const b=document.createElement('div');b.className='toast upd';b.innerHTML=`<span>Вышла новая версия (${v})</span><button>Обновить</button>`;document.body.appendChild(b);
+    b.querySelector('button').onclick=async()=>{b.querySelector('button').textContent='…';try{if(LS('fin-dirty')&&tok)await sync()}catch(e){}location.reload()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(checkUpdate,2500)});
+window.addEventListener('pageshow',()=>setTimeout(checkUpdate,2500));setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},30*60000);
 }
 </script>
 </body>

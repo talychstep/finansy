@@ -482,7 +482,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=41;
+const APPV=42;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1530,8 +1530,8 @@ function toast(msg,btn,fn){document.querySelectorAll('.toast').forEach(x=>x.remo
   if(btn)t.querySelector('button').onclick=()=>{fn&&fn();t.remove()};setTimeout(()=>t.remove(),7000)}
 function smEdit(e){const sc=e.target.closest('[data-sc]');if(sc){const x=SM.items[+sc.dataset.sc];if(x){x.c=sc.value;x.guess=false;sc.classList.remove('guess');const ic=sc.closest('.smi').querySelector('.smic');if(ic)ic.textContent=catEm(x.c)}return}
   const sa=e.target.closest('[data-sa]');if(sa){const x=SM.items[+sa.dataset.sa];const v=pAmt(sa.value);if(x&&v)x.a=Math.round(v)}}
-let REC=null,RECT=null;
-function smStop(){clearTimeout(RECT);if(REC){const r=REC;REC=null;try{r.abort()}catch(e){}}}
+var REC=null,RECT=null;
+function smStop(){clearTimeout(RECT);clearTimeout(SRW);if(REC){const r=REC;REC=null;try{r.stop()}catch(e){}}}
 function smSt(t,rec){const e=$('#smSt');if(e){e.textContent=t||'';e.classList.toggle('rec',!!rec)}smPad()}
 function smGrow(){const T=$('#smT');if(!T)return;T.style.height='auto';if(T.value)T.style.height=Math.max(112,Math.min(T.scrollHeight+2,200))+'px';smPad()}
 function smPad(){const d=$('#smDock');if(d)sh.style.paddingBottom=(d.offsetHeight+110)+'px'}
@@ -1539,22 +1539,24 @@ function smDock(){const d=$('#smDock');if(!d)return;smGrow();const vv=window.vis
   const f=()=>{const dk=$('#smDock');if(!dk){vv.removeEventListener('resize',f);vv.removeEventListener('scroll',f);return}const kb=window.innerHeight-vv.height-vv.offsetTop;dk.style.bottom=kb>80?(kb+8)+'px':''};
   vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}
 const KBHINT='Нажмите в поле, затем 🎤 на клавиатуре iPhone (внизу справа) и говорите';
+var SRI=null,SRFRESH=false,SRW=null;
 function smMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT'),b=$('#smMic');
-  if(REC){smStop();b.classList.remove('on');smSt('');return}
+  if(REC){try{REC.stop()}catch(e){}return}
   if(!SR){T.focus();smSt(KBHINT);return}
   let got=false,err='',started=false;const base=T.value.trim()?T.value.trim()+', ':'';
-  try{const r=new SR();REC=r;r.lang='ru-RU';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  try{if(!SRI||SRFRESH){SRI=new SR();SRFRESH=false}const r=SRI;REC=r;r.lang='ru-RU';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
     b.classList.add('on');smSt('Включаю микрофон…',true);
-    r.onstart=()=>{started=true;smSt('🔴 Слушаю — говорите. Нажмите 🎤, чтобы остановить',true)};
-    r.onresult=e=>{if(REC!==r)return;got=true;let s='';for(const x of e.results)s+=x[0].transcript;T.value=base+s;smGrow();smPaint()};
+    r.onstart=()=>{started=true;smSt('🔴 Слушаю — говорите. Нажмите 🎤, чтобы остановить',true);clearTimeout(SRW);SRW=setTimeout(()=>{if(REC===r&&!got){try{r.stop()}catch(e){}}},8000)};
+    r.onresult=e=>{if(REC!==r)return;got=true;clearTimeout(SRW);SRW=setTimeout(()=>{if(REC===r)try{r.stop()}catch(e){}},2500);let s='';for(const x of e.results)s+=x[0].transcript;T.value=base+s;smGrow();smPaint()};
     r.onerror=e=>{err=e.error||'err'};
-    r.onend=()=>{clearTimeout(RECT);b.classList.remove('on');if(REC===r)REC=null;
-      if(got)smSt('Готово. Проверьте строки выше и нажмите «Добавить»');
+    r.onend=()=>{clearTimeout(RECT);clearTimeout(SRW);b.classList.remove('on');if(REC===r)REC=null;
+      if(!got)SRFRESH=true;
+      if(got)smSt('Готово. Можно нажать 🎤 и сказать ещё одну трату');
       else if(err==='not-allowed'||err==='service-not-allowed')smSt('Нет доступа к микрофону. '+KBHINT);
       else if(err==='aborted')smSt('');
-      else smSt('Не расслышал — нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())};
-    r.start();RECT=setTimeout(()=>{if(!started&&REC===r){smStop();b.classList.remove('on');smSt('Микрофон не включился — нажмите 🎤 ещё раз. Или: '+KBHINT.toLowerCase())}},4000)}
-  catch(e){REC=null;b.classList.remove('on');T.focus();smSt(KBHINT)}}
+      else smSt('Не расслышал — нажмите 🎤 ещё раз. Если опять не слышит: '+KBHINT.toLowerCase())};
+    r.start();RECT=setTimeout(()=>{if(!started&&REC===r){SRFRESH=true;smStop();b.classList.remove('on');smSt('Микрофон не включился — нажмите 🎤 ещё раз. Или: '+KBHINT.toLowerCase())}},4000)}
+  catch(e){REC=null;SRFRESH=true;b.classList.remove('on');T.focus();smSt('Нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())}}
 function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
   const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';

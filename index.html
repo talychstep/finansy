@@ -484,7 +484,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=47;
+const APPV=48;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -630,7 +630,9 @@ function loopScroll(el,setW,onSettle){let t=null;
 }
 const NEEDS=new Set(['Продукты','Аренда жилья','Коммунальные услуги','Алименты','Связь и интернет','Здоровье','Налоги и взносы','Авто и бензин','Дом','Семья','Дети','Школа','Детский сад','Электричество','Вода','Газ','Отопление','ОСИ / КСК','Общественный транспорт','Поезда и автобусы','Врачи','Стоматология','Анализы','Ипотека','Страхование','Страховка авто','Хозтовары','Комиссии банка','Родителям','Кредиты','Спортзал','Спорт','OneFit','Фитнес','Бассейн']);
 const isNeed=c=>{const o=(S.settings.cls||{})[c];return o?o==='n':NEEDS.has(c)};
-const jarOf=c=>{const o=(S.settings.cls||{})[c];if(o==='n')return'nec';const k=Object.keys(JMAP).find(k=>JMAP[k].includes(c));return k||(isNeed(c)?'nec':'oth')};
+const catOrig=c=>{const R=S.settings.catRen||{};for(const o in R)if(R[o]===c)return o;return c};
+const catAlias=c=>(S.settings.catRen||{})[c]||c;
+const jarOf=c=>{const o=(S.settings.cls||{})[c];if(o==='n')return'nec';const c0=catOrig(c);const k=Object.keys(JMAP).find(k=>JMAP[k].includes(c)||JMAP[k].includes(c0));return k||(isNeed(c)?'nec':'oth')};
 const VC=['#1c7ed6','#f59f00','#2f9e44','#7048e8','#e64980','#0c8599'];
 const fx=n=>NF.format(Math.round(n||0))+' ₸';
 const pctS=v=>(Math.round(v*10)/10).toString().replace('.',',')+'%';
@@ -993,15 +995,37 @@ function txForm(opts={}){
   if(!t&&!$('#smT'))setTimeout(()=>$('#fA')?.focus(),60);
 }
 const LOCK={exp:['Кредиты','Накопления','Другое'],inc:['Из запаса']};
+const NOREN=['Кредиты','Накопления','Другое','Из запаса','Перевод','Налоги и взносы'];
+function cmRenForm(c){const k=F.cm.k;F.cm.rc=c;F.cm.ric=catEm(c);
+  open(`<h3><span>Переименовать категорию</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <label class="f">Новое название<input id="crN" value="${esc(c)}" maxlength="40"></label>
+   <p class="lbl" style="margin:0 0 6px">Иконка</p><div class="icg">${[...new Set([catEm(c),...ICONS])].map(e=>`<button data-cri="${e}" class="${e===F.cm.ric?'on':''}">${e}</button>`).join('')}</div>
+   <p class="lbl" style="margin:10px 0">Все операции, лимиты и платежи с категорией «${esc(c)}» получат новое название.</p>
+   <div class="acts"><button class="btn" id="crBack">Назад</button><button class="btn primary" id="crOk">Сохранить</button></div>`);setTimeout(()=>{const i=$('#crN');i&&i.focus();i&&i.select()},60)}
+function catRename(k,old,nm,ic){nm=String(nm||'').trim().replace(/\s+/g,' ').slice(0,40);if(!nm)return'Впишите название';if(nm===old){if(ic&&ic!==catEm(old)){S.settings.catIcons={...(S.settings.catIcons||{}),[old]:ic};saveSettings()}return''}
+  if(S.settings.exp.includes(nm)||S.settings.inc.includes(nm))return'Такая категория уже есть';
+  const now=Date.now(),ty=k==='exp'?'e':'i',st=S.settings,wasNeed=k==='exp'?isNeed(old):null,em=ic||catEm(old);
+  st[k]=st[k].map(c=>c===old?nm:c);
+  for(const ym in S.months)for(const t of S.months[ym])if(t.c===old&&t.t===ty){t.c=nm;t.u=now}
+  if(k==='exp')S.bills.forEach(b=>{if(b.cat===old){b.cat=nm;b.u=now}});
+  const mv=(o)=>{if(o&&o[old]!==undefined){o[nm]=o[old];delete o[old]}return o};
+  st.limits=mv({...(st.limits||{})});st.catIcons={...(st.catIcons||{}),[nm]:em};delete st.catIcons[old];
+  if(k==='exp'){const cl={...(st.cls||{})};delete cl[old];cl[nm]=wasNeed?'n':'w';st.cls=cl}
+  const ln={...(st.learn||{})};for(const w in ln)if(ln[w]===old)ln[w]=nm;st.learn=ln;
+  const cr={...(st.catRen||{})};for(const o in cr)if(cr[o]===old)cr[o]=nm;cr[old]=nm;delete cr[nm];st.catRen=cr;
+  if(F.cm&&F.cm.draft&&F.cm.draft.c===old)F.cm.draft.c=nm;
+  saveSettings();saveBills();persistAll();markDirty();return''}
 function catMan(draft,k){
-  F={cm:{draft,k,ic:F&&F.cm?F.cm.ic:ICONS[0]}};const cur=S.settings[k],base=k==='exp'?Object.keys(EM).filter(c=>['Доход от конторы','Гонорары','Прочие доходы','Из запаса','Перевод','Остальное'].indexOf(c)<0):['Доход от конторы','Гонорары','Прочие доходы'],lib=k==='exp'?Object.keys(LIBE):Object.keys(LIBI);
+  F={cm:{draft,k,ic:F&&F.cm?F.cm.ic:ICONS[0],ren:!!(F&&F.cm&&F.cm.ren&&F.cm.k===k)}};const cur=S.settings[k],base=k==='exp'?Object.keys(EM).filter(c=>['Доход от конторы','Гонорары','Прочие доходы','Из запаса','Перевод','Остальное'].indexOf(c)<0):['Доход от конторы','Гонорары','Прочие доходы'],lib=k==='exp'?Object.keys(LIBE):Object.keys(LIBI);
   const all=[...new Set([...cur,...base,...lib])],ch=c=>{const on=cur.includes(c),lk=LOCK[k].includes(c);return`<button data-cmt="${esc(c)}" class="${on?'on':''}" ${lk?'disabled':''}>${on?'✓ ':''}${catEm(c)} ${esc(c)}</button>`};
   open(`<h3><span>Категории ${k==='exp'?'расходов':'доходов'}</span><span class="hb"><button class="btn sm primary" id="cmOk">Готово</button><button class="x" aria-label="Закрыть">×</button></span></h3>
    <p class="lbl" style="margin:0 0 6px">Своя категория</p>
    <div class="acts" style="margin:0 0 8px"><input class="search" id="cmN" placeholder="Название, например: Спорт сына" style="margin:0;flex:1"><button class="btn primary" id="cmAdd">Добавить</button></div>
    <div class="icg">${ICONS.map(e=>`<button data-cmi="${e}" class="${e===F.cm.ic?'on':''}">${e}</button>`).join('')}</div>
    <p class="lbl" style="margin:14px 0 6px">Нажмите, чтобы добавить ✓ или убрать категорию</p>
-   <p class="lbl" style="margin:0 0 6px;color:var(--ink)"><b>Ваши категории</b></p><div class="chips">${cur.map(ch).join('')}</div>
+   <div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 6px"><p class="lbl" style="margin:0;color:var(--ink)"><b>Ваши категории</b></p><button class="btn sm ${F.cm.ren?'primary':''}" id="cmRen">${F.cm.ren?'Готово':'✎ Переименовать'}</button></div>
+   ${F.cm.ren?'<p class="lbl" style="margin:0 0 6px;color:var(--acc)">Нажмите на категорию, которую хотите переименовать</p>':''}
+   <div class="chips">${cur.map(c=>F.cm.ren?`<button data-cmr="${esc(c)}" ${NOREN.includes(c)?'disabled':''}>✎ ${catEm(c)} ${esc(c)}</button>`:ch(c)).join('')}</div>
    <p class="lbl" style="margin:4px 0 6px;color:var(--ink)"><b>Ещё можно добавить</b></p><div class="chips">${all.filter(c=>!cur.includes(c)).map(ch).join('')}</div>
    <button class="btn primary" id="cmOk2" style="width:100%">Готово</button>`);
 }
@@ -1238,6 +1262,11 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#tFull')){$('#tP').value=$('#tC').value;return}
   if(e.target.closest('#bDel'))return delBill();
   if(e.target.closest('[data-catman]')){const d={id:F.id,t:F.t,c:F.c,a:$('#fA').value,d:$('#fD').value,tm:$('#fTm')?$('#fTm').value:'',n:$('#fN').value,acc:F.acc,to:F.to,loan:F.loan,bill:F.bill};catMan(d,F.t==='i'?'inc':'exp');sh.scrollTop=0;return}
+  if(e.target.closest('#cmRen')){F.cm.ren=!F.cm.ren;const sc=sh.scrollTop;catMan(F.cm.draft,F.cm.k);sh.scrollTop=sc;return}
+  const cmr=e.target.closest('[data-cmr]');if(cmr){cmRenForm(cmr.dataset.cmr);return}
+  const cri=e.target.closest('[data-cri]');if(cri){F.cm.ric=cri.dataset.cri;sh.querySelectorAll('[data-cri]').forEach(b=>b.classList.toggle('on',b===cri));return}
+  if(e.target.closest('#crBack')){catMan(F.cm.draft,F.cm.k);return}
+  if(e.target.closest('#crOk')){const err=catRename(F.cm.k,F.cm.rc,$('#crN').value,F.cm.ric);if(err){toast(err);return}const nm=$('#crN').value.trim().replace(/\s+/g,' '),old=F.cm.rc;F.cm.ren=false;catMan(F.cm.draft,F.cm.k);render();if(nm!==old)toast('Переименовано: «'+old+'» → «'+nm+'»');return}
   const cmt=e.target.closest('[data-cmt]');if(cmt){cmToggle(cmt.dataset.cmt);return}
   const cmi=e.target.closest('[data-cmi]');if(cmi){F.cm.ic=cmi.dataset.cmi;sh.querySelectorAll('[data-cmi]').forEach(b=>b.classList.toggle('on',b===cmi));return}
   if(e.target.closest('#cmAdd'))return cmAdd();
@@ -1311,7 +1340,7 @@ function applyInbox(items){
   let n=0;const now=Date.now();
   for(const it of items){if(!it||typeof it!=='object')continue;
     if(it.type==='tx'){const id=String(it.id||'c'+uidGen());if(S.del[id]||findTx(id))continue;const a=num(it.a);if(!a||!it.d)continue;
-      const t={id,t:it.t==='i'?'i':it.t==='x'?'x':'e',a,c:it.t==='x'?'Перевод':String(it.c||'Другое'),d:String(it.d).slice(0,10),n:String(it.n||''),ts:now,src:'claude'};if(/^\d{1,2}:\d\d/.test(String(it.tm||'')))t.tm=String(it.tm).padStart(5,'0').slice(0,5);
+      const t={id,t:it.t==='i'?'i':it.t==='x'?'x':'e',a,c:it.t==='x'?'Перевод':catAlias(String(it.c||'Другое')),d:String(it.d).slice(0,10),n:String(it.n||''),ts:now,src:'claude'};if(/^\d{1,2}:\d\d/.test(String(it.tm||'')))t.tm=String(it.tm).padStart(5,'0').slice(0,5);
       if(t.t!=='x')addCat(t.c,t.t==='i'?'inc':'exp');
       if(t.t==='x'&&it.to){const ta=findBy(accs(),it.to);if(ta)t.to=ta.id}
       if(it.loan){const l=findBy(S.loans,it.loan);if(l){t.loan=l.id;t.p=num(it.p);if(t.p){l.balance=Math.max(0,l.balance-t.p);l.u=now}}}
@@ -1493,7 +1522,7 @@ const ACCAL={kaspi:['касп','kasp'],halyk:['халык','halyk'],alatau:['а�
 const accAl=a=>{const n=(a.name||'').toLowerCase().replace(/ё/g,'е'),id=String(a.id||'').toLowerCase(),L=[n.split(/\s+/)[0].slice(0,4),id];for(const k in ACCAL)if(n.includes(k)||id.includes(k)||ACCAL[k].some(x=>n.includes(x)))L.push(...ACCAL[k]);return L.filter(x=>x&&x.length>=3)};
 const accPos=(a,w)=>{let p=-1;for(const x of accAl(a)){const i=w.indexOf(x);if(i>=0&&(p<0||i<p))p=i}return p};
 function smAcc(t){const w=' '+t.toLowerCase().replace(/ё/g,'е');return accs().filter(a=>accPos(a,w)>=0).sort((a,b)=>accPos(a,w)-accPos(b,w))}
-function smPick(list,k){const L=S.settings[k];return list.find(c=>L.includes(c))||null}
+function smPick(list,k){const L=S.settings[k];return list.map(catAlias).find(c=>L.includes(c))||null}
 function smCat(words,ty){const k=ty==='i'?'inc':'exp',L=S.settings[k],learn=S.settings.learn||{};
   for(const w of words)if(learn[w]&&L.includes(learn[w]))return learn[w];
   const H=smHist();let best=null,bs=0;for(const w of words){const m=H[w];if(!m)continue;for(const c in m)if(L.includes(c)&&m[c]>bs){bs=m[c];best=c}}if(best&&bs>=1)return best;

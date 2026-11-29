@@ -482,7 +482,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=42;
+const APPV=43;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1539,24 +1539,32 @@ function smDock(){const d=$('#smDock');if(!d)return;smGrow();const vv=window.vis
   const f=()=>{const dk=$('#smDock');if(!dk){vv.removeEventListener('resize',f);vv.removeEventListener('scroll',f);return}const kb=window.innerHeight-vv.height-vv.offsetTop;dk.style.bottom=kb>80?(kb+8)+'px':''};
   vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}
 const KBHINT='Нажмите в поле, затем 🎤 на клавиатуре iPhone (внизу справа) и говорите';
-var SRI=null,SRFRESH=false,SRW=null;
-function smMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT'),b=$('#smMic');
+var SRW=null,SMN=0,SILURL=null;
+function silentUrl(){if(SILURL)return SILURL;const n=1600,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+  return SILURL=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function smRestart(){try{sessionStorage.setItem('fin-smre',JSON.stringify({t:$('#smT')?$('#smT').value:'',at:Date.now()}))}catch(e){}smSt('Перезапускаю микрофон…',true);setTimeout(()=>location.reload(),150)}
+function smMic(auto){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT'),b=$('#smMic');
   if(REC){try{REC.stop()}catch(e){}return}
   if(!SR){T.focus();smSt(KBHINT);return}
-  let got=false,err='',started=false;const base=T.value.trim()?T.value.trim()+', ':'';
-  try{if(!SRI||SRFRESH){SRI=new SR();SRFRESH=false}const r=SRI;REC=r;r.lang='ru-RU';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  try{const a=new Audio(silentUrl());a.play().then(()=>a.pause()).catch(()=>{})}catch(e){}
+  let got=false,err='',started=false;const base=T.value.trim()?T.value.trim()+', ':'',nth=SMN;
+  try{const r=new SR();REC=r;r.lang='ru-RU';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
     b.classList.add('on');smSt('Включаю микрофон…',true);
-    r.onstart=()=>{started=true;smSt('🔴 Слушаю — говорите. Нажмите 🎤, чтобы остановить',true);clearTimeout(SRW);SRW=setTimeout(()=>{if(REC===r&&!got){try{r.stop()}catch(e){}}},8000)};
+    r.onstart=()=>{started=true;smSt('🔴 Слушаю — говорите. Нажмите 🎤, чтобы остановить',true);clearTimeout(SRW);
+      SRW=setTimeout(()=>{if(REC===r&&!got){if(nth>0){REC=null;try{r.abort()}catch(e){}smRestart()}else{try{r.stop()}catch(e){}}}},nth>0?6000:9000)};
     r.onresult=e=>{if(REC!==r)return;got=true;clearTimeout(SRW);SRW=setTimeout(()=>{if(REC===r)try{r.stop()}catch(e){}},2500);let s='';for(const x of e.results)s+=x[0].transcript;T.value=base+s;smGrow();smPaint()};
     r.onerror=e=>{err=e.error||'err'};
     r.onend=()=>{clearTimeout(RECT);clearTimeout(SRW);b.classList.remove('on');if(REC===r)REC=null;
-      if(!got)SRFRESH=true;
-      if(got)smSt('Готово. Можно нажать 🎤 и сказать ещё одну трату');
-      else if(err==='not-allowed'||err==='service-not-allowed')smSt('Нет доступа к микрофону. '+KBHINT);
+      if(got){SMN++;smSt('Готово. Можно нажать 🎤 и сказать ещё одну трату')}
+      else if(err==='not-allowed'||err==='service-not-allowed')smSt(auto?'Нажмите 🎤 и говорите':'Нет доступа к микрофону. '+KBHINT);
       else if(err==='aborted')smSt('');
-      else smSt('Не расслышал — нажмите 🎤 ещё раз. Если опять не слышит: '+KBHINT.toLowerCase())};
-    r.start();RECT=setTimeout(()=>{if(!started&&REC===r){SRFRESH=true;smStop();b.classList.remove('on');smSt('Микрофон не включился — нажмите 🎤 ещё раз. Или: '+KBHINT.toLowerCase())}},4000)}
-  catch(e){REC=null;SRFRESH=true;b.classList.remove('on');T.focus();smSt('Нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())}}
+      else if(nth>0)smRestart();
+      else smSt('Не расслышал — нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())};
+    r.start();RECT=setTimeout(()=>{if(!started&&REC===r){REC=null;try{r.abort()}catch(e){}b.classList.remove('on');if(nth>0)smRestart();else smSt(auto?'Нажмите 🎤 и говорите':'Микрофон не включился — нажмите 🎤 ещё раз. Или: '+KBHINT.toLowerCase())}},auto?2500:4000)}
+  catch(e){REC=null;b.classList.remove('on');if(nth>0&&!auto)smRestart();else{T.focus();smSt(auto?'Нажмите 🎤 и говорите':'Нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())}}}
+function smResume(){let o=null;try{o=JSON.parse(sessionStorage.getItem('fin-smre')||'null');sessionStorage.removeItem('fin-smre')}catch(e){}
+  if(!o||Date.now()-o.at>60000)return;txForm();const T=$('#smT');if(!T)return;T.value=o.t||'';smGrow();smPaint();smSt('Микрофон перезапущен — говорите',true);setTimeout(()=>smMic(true),300)}
 function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
   const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
@@ -1665,6 +1673,7 @@ async function checkUpdate(){if(location.protocol!=='https:'||Date.now()-UPCHK<2
     if(document.querySelector('.upd'))return;const b=document.createElement('div');b.className='toast upd';b.innerHTML=`<span>Вышла новая версия (${v})</span><button>Обновить</button>`;document.body.appendChild(b);
     b.querySelector('button').onclick=async()=>{b.querySelector('button').textContent='…';try{if(LS('fin-dirty')&&tok)await sync()}catch(e){}location.reload()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(checkUpdate,2500)});
+setTimeout(smResume,400);
 window.addEventListener('pageshow',()=>setTimeout(checkUpdate,2500));setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},30*60000);
 }
 </script>

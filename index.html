@@ -113,8 +113,9 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .smart.dock{position:fixed;left:max(16px,calc(50vw - 264px));right:max(16px,calc(50vw - 264px));bottom:calc(88px + env(safe-area-inset-bottom));margin:0;z-index:13;box-shadow:0 -2px 18px rgba(0,0,0,.18);border:1px solid var(--line);background:var(--panel)}.smart.dock #smPrev{max-height:38vh;overflow:auto;margin-bottom:4px}.smart.dock #smPrev:empty,.smart.dock #smBtn:empty{display:none;margin:0}.smart.dock #smPrev{max-height:30vh}#smBtn{margin-bottom:8px}#smBtn .btn{margin-top:4px!important}.smart.dock.min #smBtn{display:none}.smr textarea{min-height:112px;height:112px;max-height:200px;line-height:1.35}
 .smart{background:var(--soft);border-radius:16px;padding:10px;margin:0 0 12px}.smr{display:flex;gap:8px;align-items:flex-start}.smr textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--panel);color:var(--ink);resize:none;min-height:46px}.smm{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;flex:none;cursor:pointer;display:grid;place-items:center;padding:0}.smm:active{background:var(--soft)}.smm.on{color:#fff;border-color:transparent;background:var(--acc);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.6}}
 .smi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.smi.bad{color:#e8590c;font-size:14px}.smic{font-size:22px;width:28px;text-align:center}.smi .smcat{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--panel);color:var(--ink);cursor:pointer;max-width:100%;text-align:left}.smi .smcat span{color:var(--mute);font-size:13px;transition:transform .15s}.smi .smcat.open span{transform:rotate(180deg)}.smi .smcat.guess{border-style:dashed;border-color:var(--acc)}.smart.dock #smPrev.pick{max-height:46vh}.smch{margin:2px 0 8px;padding:8px 0 4px;gap:6px}.smch button{min-height:34px;font-size:14px;padding:0 10px}
-.smi select{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:3px 6px;background:var(--panel);color:var(--ink);max-width:100%}.smi select.guess{border-style:dashed;border-color:var(--acc)}.smi small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.smi input{width:92px;text-align:right;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:5px 6px;background:var(--panel);color:var(--ink)}.smi button{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:0 2px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;max-width:92vw}.toast button{border:0;background:none;color:var(--acc);font-weight:700;font:inherit;font-weight:700;cursor:pointer}
+.smi select{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:3px 6px;background:var(--panel);color:var(--ink);max-width:100%}.smi select.guess{border-style:dashed;border-color:var(--acc)}.smi small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.smi .smok{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--good);color:var(--good);font-size:16px;font-weight:700;padding:0;flex:none}.smi.done{opacity:.55}.smi.done .smic{color:var(--good);font-weight:700}.smi.done .amt{font-weight:600}
+.smi input{width:84px;text-align:right;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:5px 6px;background:var(--panel);color:var(--ink)}.smi button{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:0 2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;max-width:92vw}.toast.top{top:calc(12px + env(safe-area-inset-top));bottom:auto}.toast button{border:0;background:none;color:var(--acc);font-weight:700;font:inherit;font-weight:700;cursor:pointer}
 .bkl{background:var(--soft);border-radius:12px;padding:4px 10px 8px;margin:2px 0 10px}.bko{padding:0 0 4px 12px;border-left:2px solid var(--line);margin:0 0 6px 14px}
 .vtab{width:100%;border-collapse:collapse;font-size:13px}.vtab th,.vtab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.vtab th:first-child,.vtab td:first-child{text-align:left;color:var(--mute)}
 .veq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;flex-wrap:wrap}.veq span{background:var(--soft);border-radius:8px;padding:6px 8px}.veq b{color:var(--good);font-size:18px}
@@ -483,7 +484,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=46;
+const APPV=47;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -987,7 +988,7 @@ function txForm(opts={}){
    <div class="acts"><p class="ferr" id="fErr" role="alert"></p>${t?'<button class="btn danger" id="fDel">Удалить</button>':''}<button class="btn primary" id="fS">Сохранить</button></div>
    ${!t&&!opts.loan&&!bl&&!opts.draft?`<div class="smart dock" id="smDock"><button class="smtop" id="smC" aria-expanded="true"><span>✨ Умный ввод</span><span class="smcl">Свернуть ⌄</span></button><div id="smPrev"></div><div id="smBtn"></div><div class="smr"><div class="smw"><textarea id="smT" rows="4" enterkeyhint="done" placeholder="✨ Скажите или напишите: кофе 1500, такси 2400"></textarea><button class="smx" id="smX" aria-label="Стереть текст" hidden>×</button></div><button class="smm" id="smMic" aria-label="${isIOS()?'Открыть клавиатуру':'Голосом'}">${isIOS()?KBSVG:MICSVG}</button></div><div id="smSt"></div></div>`:''}`);
   F.pInit=pp;paintForm();smDock();
-  const smt=$('#smT');if(smt){smt.addEventListener('input',()=>{smGrow();clearTimeout(SM.tm);SM.tm=setTimeout(smPaint,250)});if(!SM.bound){sh.addEventListener('change',smEdit);SM.bound=1}}
+  const smt=$('#smT');if(smt){SM.doneSig=new Set();smt.addEventListener('input',()=>{smGrow();clearTimeout(SM.tm);SM.tm=setTimeout(smPaint,250)});if(!SM.bound){sh.addEventListener('change',smEdit);SM.bound=1}}
   if(opts.draft){const d=opts.draft;$('#fA').value=d.a||'';$('#fD').value=d.d||todayISO;if($('#fTm'))$('#fTm').value=d.tm||'';$('#fN').value=d.n||'';F.t=d.t;F.c=d.c;F.acc=d.acc;F.to=d.to;F.loan=d.loan;F.bill=d.bill;paintForm();return}
   if(!t&&!$('#smT'))setTimeout(()=>$('#fA')?.focus(),60);
 }
@@ -1254,8 +1255,9 @@ sh.addEventListener('click',e=>{
   const scp=e.target.closest('[data-scp]');if(scp){const i=+scp.dataset.scp;SM.open=SM.open===i?null:i;smRender();if(SM.open!==null){const bx=$('#smPrev'),rw=bx.querySelector('[data-scp="'+i+'"]').closest('.smi');bx.scrollTop=rw.offsetTop-bx.offsetTop-4}return}
   const scc=e.target.closest('[data-scc]');if(scc){const x=SM.items[+scc.dataset.scc];if(x){x.c=scc.dataset.c;x.guess=false}SM.open=null;smRender();return}
   if(e.target.closest('#smMic')){smMic();return}
-  if(e.target.closest('#smX')){smStop();const T=$('#smT');T.value='';smGrow();smPaint();smSt('');$('#smMic').classList.remove('on');T.focus();return}
+  if(e.target.closest('#smX')){smStop();SM.doneSig=new Set();const T=$('#smT');T.value='';smGrow();smPaint();smSt('');$('#smMic').classList.remove('on');T.focus();return}
   if(e.target.closest('#smAdd')){smAdd();return}
+  const s1=e.target.closest('[data-s1]');if(s1){smAdd(+s1.dataset.s1);return}
   const sx=e.target.closest('[data-sx]');if(sx){const x=SM.items[+sx.dataset.sx];if(x)x.del=true;if(SM.open===+sx.dataset.sx)SM.open=null;smRender();return}
   if(e.target.closest('#psClip')){try{navigator.clipboard.readText().then(t=>{$('#psT').value=t;pastePrev()},()=>$('#psT').focus())}catch(err){$('#psT').focus()}return}
   if(e.target.closest('#psAdd')){const it=(F&&F.paste)||[];const n=applyInbox(it);if(n){persistAll();markDirty()}close();render();return}
@@ -1498,8 +1500,22 @@ function smCat(words,ty){const k=ty==='i'?'inc':'exp',L=S.settings[k],learn=S.se
   const T=words.join(' ');for(const [st,cats] of (ty==='i'?KWI:KW))if(st.some(s=>words.some(w=>w.startsWith(s))||(s.includes(' ')&&T.includes(s)))){const c=smPick(cats,k);if(c)return c}
   for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.some(s=>words.some(w=>w.startsWith(s))))return c}
   return null}
+/* разбивает «лекарство 5000 ресторан 2000 тренировка 3000» на отдельные траты */
+function smSplit(seg){const T=seg.split(/\s+/).filter(Boolean),low=t=>t.toLowerCase().replace(/ё/g,'е');
+  const isNum=t=>{const l=low(t);return /^\d[\d.,]*(к|k|т)?$/i.test(l)&&!/:/.test(l)||NUMW[l]!=null||/^(тысяч|тыс|млн|миллион)/.test(l)};
+  const isUnit=t=>/^(тенге|тг|тнг|₸|руб|рублей|рубля|кзт|kzt|т|к)$/i.test(low(t))||/^(янв|фев|мар|апр|ма[яй]|июн|июл|авг|сен|окт|ноя|дек|числ)/.test(low(t));
+  const isPrep=t=>/^(с|со|на|в|во|из|за|по|от|через)$/i.test(low(t));
+  const out=[];let cur=[],seen=false;
+  for(let i=0;i<T.length;i++){const t=T[i];
+    if(isNum(t)){cur.push(t);seen=true;continue}
+    if(seen&&isUnit(t)){cur.push(t);continue}
+    if(seen){const rest=T.slice(i);if(!rest.some(isNum)){cur.push(...rest);break}
+      if(isPrep(t)&&T[i+1]&&!isNum(T[i+1])){cur.push(t,T[i+1]);i++;continue}
+      out.push(cur.join(' '));cur=[t];seen=false;continue}
+    cur.push(t)}
+  if(cur.length)out.push(cur.join(' '));return out}
 function smParse(text){const out=[];let ctxD=null;
-  const segs=String(text||'').split(/;|\n|,\s+|\.\s+|\s+и\s+|\s+плюс\s+|\s+ещ[её]\s+/i).map(s=>s.trim()).filter(Boolean);
+  const segs=String(text||'').split(/;|\n|,\s+|\.\s+|\s+и\s+|\s+плюс\s+|\s+ещ[её]\s+/i).map(s=>s.trim()).filter(Boolean).flatMap(smSplit);
   for(let seg of segs){let s=' '+seg+' ';const dt=smDate(s);if(dt){ctxD=dt.d;s=s.replace(dt.raw,' ')}
     let tm=null,mm=s.match(/\bв?\s?(\d{1,2})[:](\d{2})\b/);if(mm){tm=pad(+mm[1])+':'+mm[2];s=s.replace(mm[0],' ')}
     const nm=smNum(s);if(!nm||!nm.v){if(!dt)out.push({bad:seg});continue}s=s.replace(nm.raw,' ');
@@ -1520,19 +1536,24 @@ function smParse(text){const out=[];let ctxD=null;
   return out}
 let SM={items:[],bound:0};
 function smPaint(){const box=$('#smPrev');if(!box)return;const T=$('#smT').value.trim();const xb=$('#smX');if(xb)xb.hidden=!T;if(!T){box.innerHTML='';$('#smBtn').innerHTML='';SM.items=[];smPad();return}
-  SM.items=smParse(T);SM.open=null;smRender()}
-function smRender(){const box=$('#smPrev');if(!box)return;const ok=SM.items.filter(x=>!x.bad&&!x.del);
+  SM.items=smParse(T);SM.open=null;if(SM.doneSig&&SM.doneSig.size)SM.items.forEach(x=>{if(!x.bad&&SM.doneSig.has(smSig(x)))x.done=true});smRender()}
+function smRender(){const box=$('#smPrev');if(!box)return;const ok=SM.items.filter(x=>!x.bad&&!x.del&&!x.done);
   const chips=(x,i)=>`<div class="chips smch">${(x.t==='i'?S.settings.inc:S.settings.exp).map(c=>`<button data-scc="${i}" data-c="${esc(c)}" class="${c===x.c?'on':''}">${catEm(c)} ${esc(c)}</button>`).join('')}</div>`;
   box.classList.toggle('pick',SM.open!==null);
-  box.innerHTML=`${SM.items.map((x,i)=>x.del?'':x.bad?`<div class="smi bad">⚠ Не понял сумму: «${esc(x.bad)}»</div>`:`<div class="smi"><span class="smic">${x.t==='x'?'🔁':catEm(x.c)}</span><div class="grow">${x.t==='x'?`<b>Перевод</b>`:`<button class="smcat ${x.guess?'guess':''} ${SM.open===i?'open':''}" data-scp="${i}">${esc(x.c)}<span>⌄</span></button>`}<small>${x.t==='i'?'доход · ':''}${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.acc?' · '+esc(accNm(x.acc)):''}${x.to?' → '+esc(accNm(x.to)):''}${x.loan?' · '+esc((S.loans.find(l=>l.id===x.loan)||{}).name||''):''}${x.n?' · '+esc(x.n):''}</small></div><input data-sa="${i}" inputmode="decimal" value="${NF.format(x.a)}"><button data-sx="${i}" aria-label="Убрать">×</button></div>${SM.open===i&&x.t!=='x'?chips(x,i):''}`).join('')}`;
-  $('#smBtn').innerHTML=`${ok.length?`<button class="btn primary" id="smAdd" style="width:100%;margin-top:8px">Добавить ${ok.length} ${plOp(ok.length)}</button>`:''}${SM.items.some(x=>x.guess)?'<p class="lbl" style="margin:6px 0 0">Категорию с пунктиром я угадал не точно — проверьте. Ваши исправления запоминаются.</p>':''}`;smPad()}
-function smAdd(){const ok=SM.items.filter(x=>!x.bad&&!x.del);if(!ok.length)return;const learn={...(S.settings.learn||{})},ids=[];
+  box.innerHTML=`${SM.items.map((x,i)=>x.del?'':x.done?`<div class="smi done"><span class="smic">✓</span><div class="grow"><b>${esc(x.c)}</b><small>добавлено${x.n?' · '+esc(x.n):''}</small></div><span class="amt">${fmt(x.a)}</span></div>`:x.bad?`<div class="smi bad">⚠ Не понял сумму: «${esc(x.bad)}»</div>`:`<div class="smi"><span class="smic">${x.t==='x'?'🔁':catEm(x.c)}</span><div class="grow">${x.t==='x'?`<b>Перевод</b>`:`<button class="smcat ${x.guess?'guess':''} ${SM.open===i?'open':''}" data-scp="${i}">${esc(x.c)}<span>⌄</span></button>`}<small>${x.t==='i'?'доход · ':''}${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.acc?' · '+esc(accNm(x.acc)):''}${x.to?' → '+esc(accNm(x.to)):''}${x.loan?' · '+esc((S.loans.find(l=>l.id===x.loan)||{}).name||''):''}${x.n?' · '+esc(x.n):''}</small></div><input data-sa="${i}" inputmode="decimal" value="${NF.format(x.a)}"><button class="smok" data-s1="${i}" aria-label="Добавить эту">✓</button><button data-sx="${i}" aria-label="Убрать">×</button></div>${SM.open===i&&x.t!=='x'?chips(x,i):''}`).join('')}`;
+  $('#smBtn').innerHTML=`${ok.length?`<button class="btn primary" id="smAdd" style="width:100%;margin-top:8px">${ok.length>1?'Добавить все '+ok.length:'Добавить'} ${plOp(ok.length)}</button>${ok.length>1?'<p class="lbl" style="margin:6px 0 0">✓ в строке — добавить только эту трату, × — убрать её.</p>':''}`:''}${SM.items.some(x=>x.guess)?'<p class="lbl" style="margin:6px 0 0">Категорию с пунктиром я угадал не точно — проверьте. Ваши исправления запоминаются.</p>':''}`;smPad()}
+const smSig=x=>[x.t,x.a,x.c,x.d,x.n].join('|');
+function smAdd(one){const ok=one!=null?[SM.items[one]].filter(x=>x&&!x.bad&&!x.del&&!x.done):SM.items.filter(x=>!x.bad&&!x.del&&!x.done);if(!ok.length)return;const learn={...(S.settings.learn||{})},ids=[];
   ok.forEach(x=>{x.id='s-'+uidGen();ids.push(x.id);if(x.t!=='x'&&x.c!==JAR_IN&&x.c!==JAR_OUT&&!x.loan)(x.words||[]).filter(w=>w.length>=3).forEach(w=>{delete learn[w];learn[w]=x.c})});
   const ks=Object.keys(learn);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete learn[k]);S.settings.learn=learn;saveSettings();
   const n=applyInbox(ok.map(x=>{const o={...x};delete o.words;delete o.guess;return o}));
   ids.forEach(id=>{const f=findTx(id);if(f)f.t.src='smart'});
-  persistAll();markDirty();close();render();toast(`Добавлено: ${n} ${plOp(n)}`,'Отменить',()=>{ids.forEach(id=>{const o=findTx(id);if(o){if(o.t.loan&&o.t.p)applyP(o.t.loan,o.t.p,1);S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==id)}S.del[id]=Date.now()});persistAll();markDirty();render()})}
-function toast(msg,btn,fn){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>${btn?`<button>${esc(btn)}</button>`:''}`;document.body.appendChild(t);
+  const undo=()=>{ids.forEach(id=>{const o=findTx(id);if(o){if(o.t.loan&&o.t.p)applyP(o.t.loan,o.t.p,1);S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==id)}S.del[id]=Date.now()});persistAll();markDirty();render()};
+  persistAll();markDirty();
+  if(one!=null){const x=SM.items[one];x.done=true;x.tid=ids[0];SM.doneSig=SM.doneSig||new Set();SM.doneSig.add(smSig(x));render();smRender();
+    toast(`Добавлено: ${x.c} ${fmt(x.a)}`,'Отменить',()=>{undo();x.done=false;SM.doneSig.delete(smSig(x));smRender()});return}
+  SM.doneSig=new Set();close();render();toast(`Добавлено: ${n} ${plOp(n)}`,'Отменить',undo)}
+function toast(msg,btn,fn){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast'+(ov.classList.contains('open')?' top':'');t.innerHTML=`<span>${esc(msg)}</span>${btn?`<button>${esc(btn)}</button>`:''}`;document.body.appendChild(t);
   if(btn)t.querySelector('button').onclick=()=>{fn&&fn();t.remove()};setTimeout(()=>t.remove(),7000)}
 function smEdit(e){const sc=e.target.closest('[data-sc]');if(sc){const x=SM.items[+sc.dataset.sc];if(x){x.c=sc.value;x.guess=false;sc.classList.remove('guess');const ic=sc.closest('.smi').querySelector('.smic');if(ic)ic.textContent=catEm(x.c)}return}
   const sa=e.target.closest('[data-sa]');if(sa){const x=SM.items[+sa.dataset.sa];const v=pAmt(sa.value);if(x&&v)x.a=Math.round(v)}}

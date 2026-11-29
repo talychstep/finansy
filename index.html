@@ -482,7 +482,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=43;
+const APPV=44;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1544,7 +1544,11 @@ function silentUrl(){if(SILURL)return SILURL;const n=1600,b=new ArrayBuffer(44+n
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
   return SILURL=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function smRestart(){try{sessionStorage.setItem('fin-smre',JSON.stringify({t:$('#smT')?$('#smT').value:'',at:Date.now()}))}catch(e){}smSt('Перезапускаю микрофон…',true);setTimeout(()=>location.reload(),150)}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function smKb(){const T=$('#smT');let v=T.value.replace(/\s+$/,'');if(v&&!/[,.;]$/.test(v))v+=',';T.value=v?v+' ':'';smGrow();T.focus();try{T.setSelectionRange(T.value.length,T.value.length)}catch(e){}
+  smSt('↘ Нажмите 🎤 на клавиатуре внизу справа и говорите. Можно сколько угодно раз — каждая фраза допишется.',true)}
 function smMic(auto){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT'),b=$('#smMic');
+  if(IOS&&!auto){smKb();return}
   if(REC){try{REC.stop()}catch(e){}return}
   if(!SR){T.focus();smSt(KBHINT);return}
   try{const a=new Audio(silentUrl());a.play().then(()=>a.pause()).catch(()=>{})}catch(e){}

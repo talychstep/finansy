@@ -105,6 +105,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 #tcar{align-items:flex-start}
 .vtr.mk{margin-top:22px}.vtr u em{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:11px;font-style:normal;font-weight:700;color:var(--ink);background:var(--soft);border-radius:5px;padding:0 4px;line-height:15px;white-space:nowrap}
 .vrow.tap{cursor:pointer;border-radius:10px;margin-left:-6px;margin-right:-6px;padding:4px 6px}.vrow.tap:active{background:var(--soft)}.chev{display:inline-block;color:var(--mute);font-size:16px;transition:transform .15s}
+.clsb{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font-size:12px;padding:1px 8px;cursor:pointer}
 .bkl{background:var(--soft);border-radius:12px;padding:4px 10px 8px;margin:2px 0 10px}.bko{padding:0 0 4px 12px;border-left:2px solid var(--line);margin:0 0 6px 14px}
 .vtab{width:100%;border-collapse:collapse;font-size:13px}.vtab th,.vtab td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.vtab th:first-child,.vtab td:first-child{text-align:left;color:var(--mute)}
 .veq{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;flex-wrap:wrap}.veq span{background:var(--soft);border-radius:8px;padding:6px 8px}.veq b{color:var(--good);font-size:18px}
@@ -473,7 +474,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=34;
+const APPV=35;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -617,20 +618,22 @@ function loopScroll(el,setW,onSettle){let t=null;
     else if(el.scrollLeft>w*1.5){el.style.scrollSnapType='none';el.scrollLeft-=w;requestAnimationFrame(()=>el.style.scrollSnapType='')}
     onSettle&&onSettle()},110)},{passive:true});
 }
-const NEEDS=new Set(['Продукты','Аренда жилья','Коммунальные услуги','Алименты','Связь и интернет','Здоровье','Налоги и взносы','Авто и бензин','Дом','Семья','Дети','Школа','Детский сад','Электричество','Вода','Газ','Отопление','ОСИ / КСК','Общественный транспорт','Поезда и автобусы','Врачи','Стоматология','Анализы','Ипотека','Страхование','Страховка авто','Хозтовары','Комиссии банка','Родителям','Кредиты']);
+const NEEDS=new Set(['Продукты','Аренда жилья','Коммунальные услуги','Алименты','Связь и интернет','Здоровье','Налоги и взносы','Авто и бензин','Дом','Семья','Дети','Школа','Детский сад','Электричество','Вода','Газ','Отопление','ОСИ / КСК','Общественный транспорт','Поезда и автобусы','Врачи','Стоматология','Анализы','Ипотека','Страхование','Страховка авто','Хозтовары','Комиссии банка','Родителям','Кредиты','Спортзал','Спорт','OneFit','Фитнес','Бассейн']);
+const isNeed=c=>{const o=(S.settings.cls||{})[c];return o?o==='n':NEEDS.has(c)};
+const jarOf=c=>{const o=(S.settings.cls||{})[c];if(o==='n')return'nec';const k=Object.keys(JMAP).find(k=>JMAP[k].includes(c));return k||(isNeed(c)?'nec':'oth')};
 const VC=['#1c7ed6','#f59f00','#2f9e44','#7048e8','#e64980','#0c8599'];
 const fx=n=>NF.format(Math.round(n||0))+' ₸';
 const pctS=v=>(Math.round(v*10)/10).toString().replace('.',',')+'%';
 function incOf(ym){return txOf(ym).filter(t=>t.t==='i'&&t.c!==JAR_OUT).reduce((s,t)=>s+t.a,0)}
 function vMonth(){let ym=ymOf(todayISO);if(!incOf(ym))ym=shiftYm(ym,-1);return incOf(ym)?ym:null}
 function r503(ym){ym=ym||vMonth();if(!ym||!incOf(ym))return null;const inc=incOf(ym);let n=0,w=0,g=0;
-  txOf(ym).filter(t=>t.t==='e').forEach(t=>{if(t.c===JAR_IN)g+=t.a;else if(t.loan)return;else if(NEEDS.has(t.c))n+=t.a;else w+=t.a});
+  txOf(ym).filter(t=>t.t==='e').forEach(t=>{if(t.c===JAR_IN)g+=t.a;else if(t.loan)return;else if(isNeed(t.c))n+=t.a;else w+=t.a});
   S.loans.forEach(l=>{const p=paidIn(l,ym);if(!p)return;const ex=l.payment?Math.max(0,p-l.payment):0;n+=p-ex;g+=ex});
   return{ym,inc,n,w,g}}
 const JARS=[['nec','🏠','Необходимое',55],['ffa','🗝️','Финансовая свобода',10],['lts','🧳','Долгосрочные траты',10],['edu','🎓','Образование',10],['play','🎉','Развлечения',10],['give','🎁','Подарки и помощь',5]];
-const JMAP={lts:['Путешествия','Отпуск','Мебель','Бытовая техника','Электроника','Ремонт дома','Авиабилеты','Ювелирка'],edu:['Образование','Курсы','Книги','Кружки и секции'],play:['Кафе и рестораны','Развлечения','Кино и театр','Хобби','Игры','Музыка','Онлайн-кино','Фастфуд','Доставка еды','Кофе с собой','Сладости','Алкоголь','Спортзал'],give:['Подарки','Благотворительность','Цветы','Праздники','Свадьбы и тои','Родителям']};
+const JMAP={lts:['Путешествия','Отпуск','Мебель','Бытовая техника','Электроника','Ремонт дома','Авиабилеты','Ювелирка'],edu:['Образование','Курсы','Книги','Кружки и секции'],play:['Кафе и рестораны','Развлечения','Кино и театр','Хобби','Игры','Музыка','Онлайн-кино','Фастфуд','Доставка еды','Кофе с собой','Сладости','Алкоголь'],give:['Подарки','Благотворительность','Цветы','Праздники','Свадьбы и тои','Родителям']};
 function rJars(ym){ym=ym||vMonth();if(!ym||!incOf(ym))return null;const inc=incOf(ym),f={nec:0,ffa:0,lts:0,edu:0,play:0,give:0,oth:0};
-  txOf(ym).filter(t=>t.t==='e').forEach(t=>{if(t.c===JAR_IN){f.ffa+=t.a;return}if(t.loan)return;const k=Object.keys(JMAP).find(k=>JMAP[k].includes(t.c));if(k)f[k]+=t.a;else if(NEEDS.has(t.c))f.nec+=t.a;else f.oth+=t.a});
+  txOf(ym).filter(t=>t.t==='e').forEach(t=>{if(t.c===JAR_IN){f.ffa+=t.a;return}if(t.loan)return;f[jarOf(t.c)]+=t.a});
   S.loans.forEach(l=>{const p=paidIn(l,ym);if(!p)return;const ex=l.payment?Math.max(0,p-l.payment):0;f.nec+=p-ex;f.ffa+=ex});
   return{ym,inc,f}}
 function vsLine(verb,f,plan,min,word,chev){const d=f-plan,bad=min?d<0:d>0,col=bad?'#e8590c':'var(--good)';
@@ -640,15 +643,15 @@ function jarsHtml(r,it){const mn=MN[+r.ym.slice(5)-1].toLowerCase(),sc=Math.max(
   const row=(e,nm,pct,fact,col,under,k)=>{const p=fact/r.inc*100,bad=pct==null?fact>0:under?p<pct:p>pct,on=it&&S.bkt==='jars:'+k;return`<div class="vrow${it?' tap':''}"${it?` data-bkt="jars:${k}"`:''}><div class="vl"><span>${e} ${nm}${pct!=null?` <small>${pct}%</small>`:''}</span><b style="color:${bad?'#e8590c':'var(--good)'}">${pctS(p)}</b></div><div class="vtr ${pct!=null?'mk':''}"><i style="width:${Math.min(100,p/sc*100)}%;background:${col}"></i>${pct!=null?`<u style="left:${pct/sc*100}%"><em>${pct}%</em></u>`:''}</div>${(()=>{const ch=it?`<span class="chev" style="float:right;transform:rotate(${on?90:0}deg)">›</span>`:'';return pct!=null?vsLine(k==='ffa'?'Отложено':'Потрачено',fact,r.inc*pct/100,under,'по плану',ch):`<small class="vs"><b style="color:var(--ink)">Потрачено ${fmt(fact)}</b> — не входит ни в один кувшин${ch}</small>`})()}</div>${on?bktList('jars',k,r.ym):''}`};
   return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Доход за ${mn}: <b style="color:var(--ink)">${fmt(r.inc)}</b></p>${JARS.map((j,i)=>row(j[1],j[2],j[3],r.f[j[0]],VC[(i+5)%6],j[0]==='ffa'||j[0]==='play',j[0])).join('')}${r.f.oth?row('🛍️','Прочие желания',null,r.f.oth,'#adb5bd',false,'oth'):''}<p class="lbl" style="margin:6px 0 0">Черта — сколько положено по плану. В «Свободу» идут запас и оплата кредитов сверх графика.</p></div>`}
 function bktGroups(sch,key,ym){const G={},add=(c,a,t)=>{const g=G[c]=G[c]||{c,a:0,tx:[]};g.a+=a;if(t&&!g.tx.includes(t))g.tx.push(t)};
-  const jk=c=>{const k=Object.keys(JMAP).find(k=>JMAP[k].includes(c));return k||(NEEDS.has(c)?'nec':'oth')};
-  txOf(ym).filter(t=>t.t==='e'&&!t.loan).forEach(t=>{let b;if(sch==='503')b=t.c===JAR_IN?'2':NEEDS.has(t.c)?'0':'1';else b=t.c===JAR_IN?'ffa':jk(t.c);if(b===key)add(t.c,t.a,t)});
+  const jk=jarOf;
+  txOf(ym).filter(t=>t.t==='e'&&!t.loan).forEach(t=>{let b;if(sch==='503')b=t.c===JAR_IN?'2':isNeed(t.c)?'0':'1';else b=t.c===JAR_IN?'ffa':jk(t.c);if(b===key)add(t.c,t.a,t)});
   const lt=txOf(ym).filter(t=>t.t==='e'&&t.loan);
   S.loans.forEach(l=>{const p=paidIn(l,ym);if(!p)return;const ex=l.payment?Math.max(0,p-l.payment):0,tx=lt.filter(t=>t.loan===l.id);
     const inN=sch==='503'?key==='0':key==='nec',inG=sch==='503'?key==='2':key==='ffa';
     if(inN&&p-ex>0)tx.forEach((t,i)=>add('Кредиты',i?0:p-ex,t));if(inG&&ex>0)tx.forEach((t,i)=>add('Кредиты сверх графика',i?0:ex,t))});
   return Object.values(G).sort((a,b)=>b.a-a.a)}
 function bktList(sch,key,ym){const L=bktGroups(sch,key,ym);if(!L.length)return'<div class="bkl"><p class="lbl" style="margin:4px 0">Трат в этой части пока нет.</p></div>';
-  return`<div class="bkl">${L.map(g=>{const on=S.bkc===g.c,ic=g.c==='Кредиты сверх графика'?'Кредиты':g.c;return`<div class="lrow" data-bkc="${esc(g.c)}" style="cursor:pointer">${icon(ic,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(g.c)}</span><span class="amt">${fmt(g.a)}</span></div><small>${g.tx.length} ${plOp(g.tx.length)}</small></div><span class="chev" style="transform:rotate(${on?90:0}deg)">›</span></div>${on?`<div class="bko">${g.tx.slice().sort(txOrd).reverse().map(t=>{const l=t.loan&&S.loans.find(x=>x.id===t.loan);return`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer;padding:8px 0"><div class="grow">${dayLabel(t.d)}${txTime(t)?' · '+txTime(t):''}${l||t.n?`<small>${[l?esc(l.name):'',t.n?esc(t.n):''].filter(Boolean).join(' · ')}</small>`:''}</div><span class="amt">−${fmt(t.a)}</span><span class="chev" style="margin-left:6px">✎</span></div>`}).join('')}</div>`:''}`}).join('')}<p class="lbl" style="margin:6px 0 0">Нажмите на операцию, чтобы поменять категорию или сумму.</p></div>`}
+  return`<div class="bkl">${L.map(g=>{const on=S.bkc===g.c,ic=g.c==='Кредиты сверх графика'?'Кредиты':g.c;return`<div class="lrow" data-bkc="${esc(g.c)}" style="cursor:pointer">${icon(ic,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(g.c)}</span><span class="amt">${fmt(g.a)}</span></div><small>${g.tx.length} ${plOp(g.tx.length)}${g.c!=='Кредиты'&&g.c!=='Кредиты сверх графика'&&g.c!==JAR_IN?` · <button class="clsb" data-cls="${esc(g.c)}">${isNeed(g.c)?'→ в желания':'→ в нужды'}</button>`:''}</small></div><span class="chev" style="transform:rotate(${on?90:0}deg)">›</span></div>${on?`<div class="bko">${g.tx.slice().sort(txOrd).reverse().map(t=>{const l=t.loan&&S.loans.find(x=>x.id===t.loan);return`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer;padding:8px 0"><div class="grow">${dayLabel(t.d)}${txTime(t)?' · '+txTime(t):''}${l||t.n?`<small>${[l?esc(l.name):'',t.n?esc(t.n):''].filter(Boolean).join(' · ')}</small>`:''}</div><span class="amt">−${fmt(t.a)}</span><span class="chev" style="margin-left:6px">✎</span></div>`}).join('')}</div>`:''}`}).join('')}<p class="lbl" style="margin:6px 0 0">Нажмите на операцию, чтобы поменять категорию или сумму. Кнопка «→ в нужды / в желания» переносит всю категорию — так будет считаться и дальше.</p></div>`}
 function methCard(){const m=S.mth||LS('fin-mth')||'503',ym=S.cur;let body;
   if(m==='503'){const r=r503(ym);body=r?viz('my503','',ym,1):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
   else{const r=rJars(ym);body=r?jarsHtml(r,1):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
@@ -1080,6 +1083,7 @@ $('#view').addEventListener('click',e=>{
   const av=e.target.closest('[data-av]');if(av){S.av=av.dataset.av;render();return}
   const mt=e.target.closest('[data-mth]');if(mt){S.mth=mt.dataset.mth;LS('fin-mth',S.mth);S.bkt=null;render();return}
   const bk=e.target.closest('[data-bkt]');if(bk){S.bkt=S.bkt===bk.dataset.bkt?null:bk.dataset.bkt;S.bkc=null;render();return}
+  const cb=e.target.closest('[data-cls]');if(cb){const c=cb.dataset.cls,cl={...(S.settings.cls||{})};cl[c]=isNeed(c)?'w':'n';if((cl[c]==='n')===NEEDS.has(c)&&!Object.keys(JMAP).some(k=>JMAP[k].includes(c)))delete cl[c];S.settings.cls=cl;saveSettings();markDirty();S.bkc=null;render();return}
   const bc=e.target.closest('[data-bkc]');if(bc){S.bkc=S.bkc===bc.dataset.bkc?null:bc.dataset.bkc;render();return}
   const tg=e.target.closest('[data-tipsg]');if(tg){tipsSheet(tg.dataset.tipsg);return}
   const dd=e.target.closest('[data-day]');if(dd){const k=+dd.dataset.day;S.pd=S.pd===k?null:k;render();return}

@@ -471,7 +471,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=30;
+const APPV=31;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1000,12 +1000,8 @@ function delBill(){
 function payBill(id){const b=S.bills.find(x=>x.id===id);if(b)txForm({t:'e',c:b.cat,bill:id,a:b.amount||''})}
 function payForm(id){const l=S.loans.find(x=>x.id===id);if(l)txForm({t:'e',c:'Кредиты',loan:id,a:Math.min(l.payment||0,l.balance)||''})}
 function settingsForm(){
-  const list=(k,lock)=>S.settings[k].map(c=>`<div class="catrow"><span>${esc(c)}</span>${lock.includes(c)?'':`<button class="cat-x" data-rm="${k}" data-c="${esc(c)}" aria-label="Удалить">×</button>`}</div>`).join('');
   open(`<h3>Настройки<button class="x" aria-label="Закрыть">×</button></h3>
-   <h2>Категории расходов</h2>${list('exp',['Кредиты','Другое'])}
-   <div class="acts" style="margin:10px 0 18px"><input class="search" id="nE" placeholder="Новая категория" style="margin:0"><button class="btn" data-add="exp">Добавить</button></div>
-   <h2>Категории доходов</h2>${list('inc',[])}
-   <div class="acts" style="margin:10px 0 18px"><input class="search" id="nI" placeholder="Новая категория" style="margin:0"><button class="btn" data-add="inc">Добавить</button></div>
+   <p class="lbl" style="margin:0 0 4px">Категории расходов и доходов добавляются и убираются в окне «+» → «＋ Категории».</p>
    ${chatBlock()}
    <h2 style="margin-top:22px">Выгрузка</h2><p class="lbl">Операции за ${ymLabel(S.cur).toLowerCase()} в виде таблицы — можно вставить в Excel.</p>
    <button class="btn" id="exp" style="width:100%;margin-top:8px">Скопировать операции месяца</button><div id="expOut"></div>

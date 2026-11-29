@@ -475,7 +475,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=36;
+const APPV=37;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1176,7 +1176,7 @@ const gOn=()=>CLIENT_ID.includes('.apps.googleusercontent.com');
 function loadTok(){try{const t=JSON.parse(LS('fin-auth')||'null');tok=t&&t.exp>Date.now()+60000?t.at:null}catch(e){tok=null}}
 function login(silent){
   const p=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:REDIRECT,response_type:'token',scope:SCOPE,include_granted_scopes:'true',prompt:silent?'none':'select_account'});
-  const em=LS('fin-email')||((LS('fin:loans')||'').includes('loan-jusan-414')?'talychstep@gmail.com':'');if(em)p.set('login_hint',em);
+  const em=LS('fin-email');if(em)p.set('login_hint',em);
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+p;
 }
 function readHash(){
@@ -1287,8 +1287,8 @@ function pasteForm(){
 function pastePrev(){const it=chatRows(parsePaste($('#psT').value),'p-').filter(x=>x&&x.type==='tx'),nw=it.filter(x=>!findTx(String(x.id))&&!S.del[x.id]);F={paste:it};
   $('#psAdd').disabled=!nw.length;$('#psAdd').textContent=nw.length?'Добавить '+nw.length:'Добавить';
   $('#psPrev').innerHTML=it.length?`<p class="lbl" style="margin:10px 0 2px">Найдено операций: ${it.length}${it.length>nw.length?' · уже есть: '+(it.length-nw.length):''}</p>`+it.map(x=>{const old=findTx(String(x.id))||S.del[x.id];return`<div class="row" style="padding:7px 0;${old?'opacity:.45':''}"><div class="grow">${catEm(x.c||'Перевод')} ${esc(x.t==='x'?'Перевод':x.c)}<small>${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.n?' · '+esc(x.n):''}</small></div><span class="amt ${x.t==='i'?'pos':''}">${x.t==='i'?'+':x.t==='x'?'':'−'}${fmt(num(x.a))}</span></div>`}).join(''):($('#psT').value.trim()?'<p class="lbl" style="margin-top:10px">Не нашёл операций. Нужны строки вида: дата; время; тип; сумма; категория; комментарий; счёт.</p>':'')}
-function claudePrompt(){const em=LS('fin-email')||'мой аккаунт Google',ln=S.loans.filter(l=>l.balance>0);
-  return`Ты помогаешь мне вести учёт денег в приложении «Мои финансы». Данные лежат на моём Google Диске (${em}) в папке «Мои финансы».
+function claudePrompt(){const ln=S.loans.filter(l=>l.balance>0);
+  return`Ты помогаешь мне вести учёт денег в приложении «Мои финансы». Данные лежат на моём Google Диске в папке «Мои финансы».
 
 Когда я сообщаю о расходе, доходе или переводе (текстом, голосом, фото чека или выпиской), создай в папке «Мои финансы» НОВЫЙ файл с именем inbox-ГГГГ-ММ-ДД-коротко.json (тип application/json, не превращать в Google Документ) с таким содержимым:
 {"app":"moi-finansy-inbox","items":[
@@ -1307,7 +1307,7 @@ function claudePrompt(){const em=LS('fin-email')||'мой аккаунт Google'
 — Другие файлы в папке не меняй и не удаляй.
 — Исправить запись: в новом файле {"type":"del","id":"старый id"} и новая запись с новым id.
 — В конце коротко перечисли, что записал.`}
-function chatBlock(){const gs=LS('fin-gs'),em=LS('fin-email')?esc(LS('fin-email')):'тот же, что в этом приложении';
+function chatBlock(){const gs=LS('fin-gs'),em='тот же, через который вы вошли в это приложение';
   return`<h2 style="margin-top:22px">🤖 Вносить через ИИ-чат</h2>
    <p class="lbl" style="margin:0 0 6px">Пишите или говорите чату, что потратили или получили, — он сам внесёт это сюда. Выберите свой чат:</p>
    <details class="acc"><summary>ChatGPT</summary><div class="accb">

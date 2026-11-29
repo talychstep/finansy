@@ -107,6 +107,10 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .vrow.tap{cursor:pointer;border-radius:10px;margin-left:-6px;margin-right:-6px;padding:4px 6px}.vrow.tap:active{background:var(--soft)}.chev{display:inline-block;color:var(--mute);font-size:16px;transition:transform .15s}
 .clsb{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font-size:12px;padding:1px 8px;cursor:pointer}
 .acc{border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--panel)}.acc summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}.acc summary::-webkit-details-marker{display:none}.acc summary::after{content:'›';color:var(--mute);font-size:22px;transition:transform .15s}.acc[open] summary::after{transform:rotate(90deg)}.accb{padding:0 16px 14px}.steps{padding-left:20px;margin:0 0 10px}.steps li{margin:6px 0}.steps b{color:var(--ink)}
+.pg{padding:0;overflow:hidden}.pgh{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.pgh b{font-size:17px}.pgh small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.pge{font-size:26px;width:34px;text-align:center}.pgh .chev{font-size:24px;color:var(--mute);transition:transform .2s}.pg.open .chev{transform:rotate(90deg)}.pgb{padding:0 16px 14px}.pgb .loan:first-child{margin-top:0}.pgf{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.pgf button{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;padding:4px 0}.pgf .dangerT{color:#d9480f;font-weight:600}.mc.off{opacity:.35;background:none;border-style:dashed}
+.smw{position:relative;flex:1;display:flex}.smw textarea{padding-right:34px!important}.smx{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:16px;line-height:26px;cursor:pointer;padding:0}#smSt{font-size:13px;margin:6px 2px 0;color:var(--mute)}#smSt.rec{color:#d9480f;font-weight:600}
+.smtop{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;font:inherit;color:var(--ink);padding:0 2px 8px;cursor:pointer}.smtop span:first-child{font-weight:700;font-size:15px}.smcl{color:var(--mute);font-size:14px}.smart.dock.min{left:max(16px,calc(50vw - 264px));right:auto;padding:10px 14px}.smart.dock.min .smtop{padding:0;gap:14px}.smart.dock.min #smPrev,.smart.dock.min .smr,.smart.dock.min #smSt{display:none}
+.smart.dock{position:fixed;left:max(16px,calc(50vw - 264px));right:max(16px,calc(50vw - 264px));bottom:calc(88px + env(safe-area-inset-bottom));margin:0;z-index:13;box-shadow:0 -2px 18px rgba(0,0,0,.18);border:1px solid var(--line);background:var(--panel)}.smart.dock #smPrev{max-height:38vh;overflow:auto;margin-bottom:4px}.smart.dock #smPrev:empty{display:none;margin:0}.smr textarea{min-height:46px;height:46px;max-height:120px;line-height:1.35}
 .smart{background:var(--soft);border-radius:16px;padding:10px;margin:0 0 12px}.smr{display:flex;gap:8px;align-items:flex-start}.smr textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--panel);color:var(--ink);resize:none;min-height:46px}.smm{width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:20px;flex:none;cursor:pointer}.smm.on{background:var(--acc);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.6}}
 .smi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.smi.bad{color:#e8590c;font-size:14px}.smic{font-size:22px;width:28px;text-align:center}.smi select{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:3px 6px;background:var(--panel);color:var(--ink);max-width:100%}.smi select.guess{border-style:dashed;border-color:var(--acc)}.smi small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.smi input{width:92px;text-align:right;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:5px 6px;background:var(--panel);color:var(--ink)}.smi button{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:0 2px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;max-width:92vw}.toast button{border:0;background:none;color:var(--acc);font-weight:700;font:inherit;font-weight:700;cursor:pointer}
@@ -478,7 +482,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=38;
+const APPV=39;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -829,17 +833,81 @@ function saveTaxEdit(){
 }
 function delTaxEdit(){const b=$('#txD');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}
   S.del[F.taxId]=Date.now();saveDel();S.taxes=S.taxes.filter(x=>x.id!==F.taxId);saveTaxes();close();render()}
+/* ---------- разделы платежей ---------- */
+const DEFPG=['Налоги и взносы','Аренда квартиры','Коммунальные услуги','Связь и интернет','Подписки'];
+const PGSUG=['Страховка','Детский сад и школа','Кружки и секции','Ипотека','Помощь родителям','Алименты','Обслуживание авто','Спортзал','Домашние животные'];
+const PGE={'Налоги и взносы':'🧾','Аренда квартиры':'🏠','Коммунальные услуги':'💡','Связь и интернет':'📶','Подписки':'🔁','Страховка':'🛡️','Детский сад и школа':'🎒','Кружки и секции':'⚽','Ипотека':'🏦','Помощь родителям':'👵','Алименты':'👶','Обслуживание авто':'🚗','Спортзал':'🏋️','Домашние животные':'🐾','Другие платежи':'📌'};
+const PGCAT={'Аренда квартиры':'Аренда жилья','Детский сад и школа':'Школа','Обслуживание авто':'Авто и бензин'};
+const CAT2PG={'Аренда жилья':'Аренда квартиры'};
+const pgEm=n=>PGE[n]||(EM[n]?catEm(n):'📌');
+const billGrp=b=>b.grp||CAT2PG[b.cat]||b.cat||'Другие платежи';
+function pgList(){if(Array.isArray(S.settings.pgroups))return S.settings.pgroups;const L=[...DEFPG];S.bills.forEach(b=>{const g=billGrp(b);if(!L.includes(g))L.push(g)});return L}
+function pgSave(L){S.settings.pgroups=L;saveSettings()}
+const pgOpen=()=>{try{return JSON.parse(localStorage.getItem('fin-pgo')||'[]')}catch(e){return[]}};
+const billFrom=b=>{if(b.from)return b.from;let m=null;for(const k in S.months)for(const t of S.months[k])if(t.bill===b.id){const p=t.bym||k;if(!m||p<m)m=p}return m||ymOf(todayISO)};
+const billPaidYm=(b,ym)=>{let s=0;const L=perLen(b),lo=shiftYm(ym,-(L-1));for(const k in S.months)for(const t of S.months[k])if(t.bill===b.id){const p=t.bym||k;if(p>=lo&&p<=ym)s+=t.a}return s};
+function billCell(b,ym){const nowYm=ymOf(todayISO);if(ym<billFrom(b)||!isDue(b,ym))return'off';
+  const pd=billPaidYm(b,ym);if(pd>0)return b.amount&&pd<b.amount*0.98?'part':'paid';
+  if(ym<nowYm)return'due';if(ym===nowYm)return(!b.day||+todayISO.slice(8)>=b.day)?'due':'';return''}
+const billOwe=(b,y)=>MS3.reduce((s,_,i)=>{const ym=`${y}-${pad(i+1)}`,c=billCell(b,ym);return s+(c==='due'?(b.amount||0):c==='part'?Math.max(0,(b.amount||0)-billPaidYm(b,ym)):0)},0);
+const taxCls=(t,i,y)=>{const x=cellOf(t,i),ym=`${y}-${pad(i+1)}`;if(!x.c)return'';if(x.p>=x.c)return'paid';if(ym>ymOf(todayISO))return x.p>0?'part':'';return x.p>0?'part':'due'};
+const taxOweNow=(t,y)=>(t.m||[]).reduce((s,x,i)=>s+(`${y}-${pad(i+1)}`<=ymOf(todayISO)?Math.max(0,(x&&x.c||0)-(x&&x.p||0)):0),0);
+function billRow(b,y){const o=billOwe(b,y),cells=MS3.map((m,i)=>{const ym=`${y}-${pad(i+1)}`;return[m,billCell(b,ym),ym]});const dueM=cells.filter(c=>c[1]==='due').map(c=>c[0]);
+  const nowYm=ymOf(todayISO),cur=isDue(b,nowYm)&&nowYm>=billFrom(b)&&!billPaidYm(b,nowYm);
+  return`<div class="loan"><div class="top"><div data-bill="${esc(b.id)}" style="cursor:pointer"><b>${esc(b.name)} <span style="color:var(--mute);font-weight:400;font-size:14px">✎</span></b><small style="display:block;color:var(--mute);font-size:13px">${b.amount?fmt(b.amount)+' · ':''}${PER[b.per||'m']}${whenTxt(b)?' · '+esc(whenTxt(b)):''}</small></div><div class="bal" style="font-size:19px;${o?'color:var(--acc)':''}">${o?fmt(o):'<span class="paid">✓ оплачено</span>'}</div></div>
+   <div class="mgrid">${cells.map(([m,c,ym])=>`<button class="mc ${c}" data-bc="${esc(b.id)}|${ym}" aria-label="${esc(b.name)} ${m}">${m}</button>`).join('')}</div>
+   ${dueM.length?`<p class="lbl" style="margin:0 0 8px">Не оплачено: ${dueM.join(', ')} (${dueM.length} мес.)</p>`:''}
+   ${cur&&String(y)===nowYm.slice(0,4)?`<button class="btn sm primary" data-bc="${esc(b.id)}|${nowYm}">Оплатить за ${MN[mOf(nowYm)-1].toLowerCase()}</button>`:''}</div>`}
+function taxRowsHtml(y){return taxRows(y).map(t=>{const o=taxOweNow(t,y),dueM=MS3.filter((_,i)=>taxCls(t,i,y)==='due');
+  return`<div class="loan"><div class="top"><div data-taxed="${esc(t.id)}" style="cursor:pointer"><b>${esc(t.short||t.name)} <span style="color:var(--mute);font-weight:400;font-size:14px">✎</span></b><small style="display:block;color:var(--mute);font-size:13px">${esc(t.name)}${t.knp?` · КНП ${esc(t.knp)}`:''}${t.pknp?`, пеня ${esc(t.pknp)}`:''}</small></div><div class="bal" style="font-size:19px;${o?'color:var(--acc)':''}">${o?fmt(o):'<span class="paid">✓ оплачено</span>'}</div></div>
+   <div class="mgrid">${MS3.map((m,i)=>`<button class="mc ${taxCls(t,i,y)}" data-tc="${esc(t.id)}|${i}" aria-label="${esc(t.short||t.name)} ${m}">${m}</button>`).join('')}</div>
+   ${dueM.length?`<p class="lbl" style="margin:0">Не оплачено: ${dueM.join(', ')} (${dueM.length} мес.)</p>`:''}</div>`}).join('')}
+function pgSection(g,y,isOpen){const bills=S.bills.filter(b=>billGrp(b)===g),isTax=g==='Налоги и взносы',taxes=isTax?taxRows(y):[];
+  const owe=bills.reduce((s,b)=>s+billOwe(b,y),0)+taxes.reduce((s,t)=>s+taxOweNow(t,y),0),n=bills.length+taxes.length;
+  const sub=!n?'пока пусто — нажмите, чтобы добавить':owe?`<span style="color:var(--acc);font-weight:600">не оплачено ${fmt(owe)}</span>`:'<span class="paid">✓ всё оплачено</span>';
+  let body='';if(isOpen){
+    const yt=isTax?yearTx(y).filter(t=>t.t==='e'&&t.c==='Налоги и взносы').sort((a,b)=>a.d.localeCompare(b.d)):[];
+    body=`<div class="pgb">${isTax?taxRowsHtml(y):''}${bills.map(b=>billRow(b,y)).join('')}
+     ${!n?`<p class="empty" style="margin:6px 0">${isTax?'Добавьте налоги и взносы: название, КНП и сумму. Потом отмечайте оплату по месяцам.':'Добавьте платёж: название, сумму и день оплаты.'}</p>`:''}
+     <div style="display:flex;gap:8px;margin-top:10px">${isTax?`<button class="btn" data-taxnew="${esc(y)}" style="flex:1">+ Налог</button>`:''}<button class="btn" data-addbill="${esc(g)}" style="flex:1">+ ${isTax?'Платёж':'Добавить платёж'}</button></div>
+     ${yt.length?`<details class="acc" style="margin-top:10px"><summary>История оплат за ${y}: ${fmt(yt.reduce((s,t)=>s+t.a,0))}</summary>${yt.map(t=>`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer"><div class="grow">${esc(t.n||'Налог')}<small>${dayLabel(t.d)}</small></div><span class="amt">${fmt(t.a)}</span></div>`).join('')}</details>`:''}
+     <div class="pgf">${g==='Другие платежи'?'':`<button data-pgren="${esc(g)}">✎ Переименовать</button><button data-pgdel="${esc(g)}">Убрать раздел</button>`}</div></div>`}
+  return`<div class="card pg ${isOpen?'open':''}"><button class="pgh" data-pg="${esc(g)}" aria-expanded="${isOpen}"><span class="pge">${pgEm(g)}</span><span class="grow"><b>${esc(g)}</b><small>${n?n+' '+plW(n,['платёж','платежа','платежей'])+' · ':''}${sub}</small></span><span class="chev">›</span></button>${body}</div>`}
+const plW=(n,f)=>{n=Math.abs(n)%100;const k=n%10;return f[n>10&&n<20?2:k===1?0:k>=2&&k<=4?1:2]};
 function pays(){
-  const y=S.cur.slice(0,4),yt=yearTx(y),avg=S.bills.reduce((s,b)=>s+avgBill(b),0);
-  const tax=yt.filter(t=>t.t==='e'&&t.c==='Налоги и взносы'),taxSum=tax.reduce((s,t)=>s+t.a,0);
-  return taxCard(y)+`<div class="card"><p class="lbl">Обязательные платежи в месяц, в среднем</p><div class="hero">${fmt(avg)}</div>
-   <p class="lbl" style="margin-top:6px">Без учёта кредитов. Вместе с ними: ${fmt(avg+S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(l.payment||0),0))}</p></div>
-  <div class="card"><h2>Алименты, аренда, коммуналка, налоги</h2>${S.bills.length?S.bills.map(b=>{const py=yt.filter(t=>t.bill===b.id).reduce((s,t)=>s+t.a,0),pn=isDue(b,S.cur)?paidFor(b,S.cur):null;return`<div class="loan"><div class="top"><div><b>${esc(b.name)}</b><small style="display:block;color:var(--mute);font-size:13px">${esc(b.cat||'')}</small></div><div class="bal" style="font-size:20px">${fmt(b.amount)}</div></div>
-   <div class="meta"><span>${PER[b.per||'m']}</span>${whenTxt(b)?`<span>${esc(whenTxt(b))}</span>`:''}<span>оплачено за ${y}: ${fmt(py)}</span></div>
-   <div style="display:flex;gap:8px;align-items:center">${pn===null?'<span class="lbl">в этом месяце не нужно</span>':pn?`<span class="paid">✓ ${fmt(pn)} за период</span>`:`<button class="btn sm primary" data-paybill="${esc(b.id)}">Оплатить</button>`}<button class="btn sm" data-bill="${esc(b.id)}">Изменить</button></div></div>`}).join(''):'<p class="empty">Добавьте всё, что платите регулярно: алименты, аренду, коммуналку, налоги, связь.</p>'}
-   <button class="btn" id="addBill" style="width:100%;margin-top:12px">+ Добавить платёж</button></div>
-  <div class="card"><h2>Налоги и взносы за ${y}</h2>${tax.length?`<p class="lbl" style="margin:-4px 0 6px">Оплачено всего: <b style="color:var(--ink)">${fmt(taxSum)}</b></p>`+tax.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(t=>`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer"><div class="grow">${esc((S.bills.find(b=>b.id===t.bill)||{}).name||t.n||'Налог')}<small>${dayLabel(t.d)}${t.n&&t.bill?' · '+esc(t.n):''}</small></div><span class="amt">${fmt(t.a)}</span></div>`).join(''):'<p class="empty">Оплаченные налоги будут собираться здесь — с датой и суммой.</p>'}</div>`;
-}
+  const y=S.cur.slice(0,4),avg=S.bills.reduce((s,b)=>s+avgBill(b),0),L=pgList(),op=pgOpen();
+  const extra=[...new Set(S.bills.map(billGrp).filter(g=>!L.includes(g)))];if(extra.length&&!L.includes('Другие платежи'))S.bills.forEach(b=>{if(!L.includes(billGrp(b)))b.grp='Другие платежи'});
+  const groups=[...L,...(S.bills.some(b=>billGrp(b)==='Другие платежи')&&!L.includes('Другие платежи')?['Другие платежи']:[])];
+  const oweAll=S.bills.reduce((s,b)=>s+billOwe(b,y),0)+taxRows(y).reduce((s,t)=>s+taxOweNow(t,y),0);
+  return`<div class="card"><div class="two" style="margin-top:0"><div><p class="lbl">Не оплачено за ${y}</p><b class="${oweAll?'neg':'pos'}" style="font-size:22px">${oweAll?fmt(oweAll):'✓ 0'}</b></div><div><p class="lbl">Платежи в месяц, в среднем</p><b style="font-size:22px">${fmt(avg)}</b><small style="display:block;color:var(--mute);font-size:13px">с кредитами ${fmt(avg+S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(l.payment||0),0))}</small></div></div>
+   <div class="legend2" style="margin-top:10px"><span><i style="background:var(--good)"></i>оплачено</span><span><i style="background:var(--acc)"></i>не оплачено</span><span><i style="background:var(--soft);border:1px solid var(--line)"></i>ещё не выставлено</span></div>
+   <p class="lbl" style="margin:8px 0 0">Нажмите на раздел, чтобы открыть или закрыть. Нажмите на месяц, чтобы отметить оплату.</p></div>
+  ${groups.map(g=>pgSection(g,y,op.includes(g))).join('')}
+  <button class="btn" data-pgadd style="width:100%;margin:4px 0 12px">＋ Добавить раздел</button>`}
+function pgToggle(g){let o=pgOpen();o=o.includes(g)?o.filter(x=>x!==g):[...o,g];localStorage.setItem('fin-pgo',JSON.stringify(o));const sc=window.scrollY;render();window.scrollTo(0,sc)}
+function pgAddForm(){const L=pgList();F={pgadd:1};
+  open(`<h3><span>Новый раздел платежей</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <p class="lbl" style="margin:0 0 6px">Своё название</p>
+   <div class="acts" style="margin:0 0 12px"><input class="search" id="pgN" placeholder="Например: Садик дочки, Ипотека" style="margin:0;flex:1" maxlength="40"><button class="btn primary" id="pgOk">Добавить</button></div>
+   <p class="lbl" style="margin:0 0 6px">Или выберите</p><div class="chips">${[...DEFPG,...PGSUG].filter(g=>!L.includes(g)).map(g=>`<button data-pgpick="${esc(g)}">${pgEm(g)} ${esc(g)}</button>`).join('')||'<span class="lbl">Все готовые разделы уже добавлены</span>'}</div>`)}
+function pgAdd(nm){nm=String(nm||'').trim().slice(0,40);if(!nm){$('#pgN')?.focus();return}const L=pgList();if(!L.includes(nm))pgSave([...L,nm]);
+  const o=pgOpen();if(!o.includes(nm))localStorage.setItem('fin-pgo',JSON.stringify([...o,nm]));close();render()}
+function pgRen(g){F={pgren:g};open(`<h3><span>Переименовать раздел</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <label class="f">Название<input id="pgR" value="${esc(g)}" maxlength="40"></label><div class="acts"><button class="btn primary" id="pgRok">Сохранить</button></div>`);setTimeout(()=>$('#pgR')?.focus(),60)}
+function pgRenSave(){const g=F.pgren,nm=$('#pgR').value.trim().slice(0,40);if(!nm||nm===g)return close();const L=pgList();if(L.includes(nm)){toast('Такой раздел уже есть');return}
+  if(g==='Налоги и взносы'&&S.taxes.length){PGE[nm]=PGE[nm]||'🧾'}
+  pgSave(L.map(x=>x===g?nm:x));S.bills.forEach(b=>{if(billGrp(b)===g){b.grp=nm;b.u=Date.now()}});saveBills();
+  let o=pgOpen().map(x=>x===g?nm:x);localStorage.setItem('fin-pgo',JSON.stringify(o));close();render()}
+function pgDel(g,btn){const L=pgList(),bills=S.bills.filter(b=>billGrp(b)===g);
+  if(g==='Налоги и взносы'&&taxRows(S.cur.slice(0,4)).length){toast('Сначала удалите налоги внутри раздела (нажмите на название налога)');return}
+  if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent=bills.length?`Точно? ${bills.length} ${plW(bills.length,['платёж','платежа','платежей'])} перейдут в «Другие»`:'Точно убрать?';btn.classList.add('dangerT');return}
+  bills.forEach(b=>{b.grp='Другие платежи';b.u=Date.now()});if(bills.length)saveBills();pgSave(L.filter(x=>x!==g));render()}
+function billCellTap(id,ym){const b=S.bills.find(x=>x.id===id);if(!b)return;const c=billCell(b,ym);
+  if(c==='off'){toast(ym<billFrom(b)?'Платёж ещё не начался в этом месяце (можно поменять в «✎»)':'В этом месяце платить не нужно');return}
+  if(c==='paid'||c==='part'){const L=perLen(b),lo=shiftYm(ym,-(L-1));let f=null;for(const k in S.months)for(const t of S.months[k])if(t.bill===b.id){const p=t.bym||k;if(p>=lo&&p<=ym&&!f)f=t}
+    if(f&&c==='paid'){txForm({id:f.id});return}}
+  const left=c==='part'?Math.max(0,(b.amount||0)-billPaidYm(b,ym)):b.amount;
+  txForm({t:'e',c:b.cat,bill:id,a:left||'',bym:ym})}
 function plan(){
   if(!S.loans.some(l=>l.balance>0))return`<div class="card"><h2>План досрочного погашения</h2><p class="empty">Сначала добавьте кредиты во вкладке «Долги».</p></div>`;
   const ex=S.settings.extra||0,st=S.settings.strategy,b=sim(0,st,false),p=sim(ex,st,true);
@@ -887,20 +955,19 @@ function render(){
 
 /* ---------- окна ---------- */
 const ov=$('#ov'),sh=$('#sheet');
-let REOPEN=null;const open=html=>{REOPEN=null;sh.innerHTML=html;ov.classList.add('open')};
-const close=()=>{ov.classList.remove('open');sh.innerHTML=''};
+let REOPEN=null;const open=html=>{REOPEN=null;smStop();sh.style.paddingBottom='';sh.innerHTML=html;ov.classList.add('open')};
+const close=()=>{smStop();ov.classList.remove('open');sh.innerHTML='';sh.style.paddingBottom=''};
 ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 let F=null;
 function findTx(id){for(const ym in S.months){const t=S.months[ym].find(x=>x.id===id);if(t)return{t,ym}}return null}
 function txForm(opts={}){
   const ed=opts.id?findTx(opts.id):null,t=ed?ed.t:null;
-  F={id:t?.id||null,ym:ed?.ym||null,t:t?.t||opts.t||'e',c:t?.c||opts.c||'',loan:t?.loan||opts.loan||'',bill:t?.bill||opts.bill||'',p:t?.p??null,acc:t?.acc||defAcc(),to:t?.to||'',del:false};if(!F.to)F.to=(accs().find(a=>a.id!==F.acc)||{}).id||'';
+  F={id:t?.id||null,ym:ed?.ym||null,t:t?.t||opts.t||'e',c:t?.c||opts.c||'',loan:t?.loan||opts.loan||'',bill:t?.bill||opts.bill||'',bym:t?.bym||opts.bym||'',p:t?.p??null,acc:t?.acc||defAcc(),to:t?.to||'',del:false};if(!F.to)F.to=(accs().find(a=>a.id!==F.acc)||{}).id||'';
   const l=S.loans.find(x=>x.id===F.loan);
   const a=t?t.a:(opts.a||''),pp=t?.p??(l?Math.max(0,(opts.a||0)-l.balance*(l.rate||0)/1200):'');
   const bl=S.bills.find(b=>b.id===F.bill);
-  open(`<h3><span>${t?'Изменить операцию':opts.loan?'Платёж по кредиту':bl?esc(bl.name):'Новая операция'}</span><span class="hb"><button class="btn sm primary" data-do="fS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
-   ${!t&&!opts.loan&&!bl&&!opts.draft?`<div class="smart"><div class="smr"><textarea id="smT" rows="2" placeholder="✨ Скажите или напишите: кофе 1500, такси 2400 с каспи, вчера продукты 18 тысяч"></textarea><button class="smm" id="smMic" aria-label="Голосом">🎤</button></div><div id="smPrev"></div></div>`:''}
+  open(`<h3><span>${t?'Изменить операцию':opts.loan?'Платёж по кредиту':bl?esc(bl.name)+(F.bym?' — за '+MN[mOf(F.bym)-1].toLowerCase()+(F.bym.slice(0,4)!==todayISO.slice(0,4)?' '+F.bym.slice(0,4):''):''):'Новая операция'}</span><span class="hb"><button class="btn sm primary" data-do="fS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
    <div class="seg ${accs().length>1?'s3':''}"><button data-ft="e">Расход</button><button data-ft="i">Доход</button>${accs().length>1?'<button data-ft="x">Перевод</button>':''}</div>
    <input class="big" id="fA" inputmode="decimal" placeholder="0 ₸" value="${a?NF.format(a):''}" aria-label="Сумма">
    <div class="chips" id="fC"></div>
@@ -909,9 +976,10 @@ function txForm(opts={}){
    <div class="grid2"><label class="f">Дата<input type="date" id="fD" value="${t?.d||todayISO}"></label><label class="f">Время<input type="time" id="fTm" value="${t?txTime(t):hm(Date.now())}"></label></div>
    <label class="f">Комментарий<input id="fN" value="${esc(t?.n||'')}" placeholder="необязательно"></label>
    ${t?'':'<button class="btn" data-paste style="width:100%;margin-top:10px;font-weight:500">📋 Вставить операции из ChatGPT</button>'}
-   <div class="acts"><p class="ferr" id="fErr" role="alert"></p>${t?'<button class="btn danger" id="fDel">Удалить</button>':''}<button class="btn primary" id="fS">Сохранить</button></div>`);
-  F.pInit=pp;paintForm();
-  const smt=$('#smT');if(smt){smt.addEventListener('input',()=>{clearTimeout(SM.tm);SM.tm=setTimeout(smPaint,250)});if(!SM.bound){sh.addEventListener('change',smEdit);SM.bound=1}}
+   <div class="acts"><p class="ferr" id="fErr" role="alert"></p>${t?'<button class="btn danger" id="fDel">Удалить</button>':''}<button class="btn primary" id="fS">Сохранить</button></div>
+   ${!t&&!opts.loan&&!bl&&!opts.draft?`<div class="smart dock" id="smDock"><button class="smtop" id="smC" aria-expanded="true"><span>✨ Умный ввод</span><span class="smcl">Свернуть ⌄</span></button><div id="smPrev"></div><div class="smr"><div class="smw"><textarea id="smT" rows="1" enterkeyhint="done" placeholder="✨ Скажите или напишите: кофе 1500, такси 2400"></textarea><button class="smx" id="smX" aria-label="Стереть текст" hidden>×</button></div><button class="smm" id="smMic" aria-label="Голосом">🎤</button></div><div id="smSt"></div></div>`:''}`);
+  F.pInit=pp;paintForm();smDock();
+  const smt=$('#smT');if(smt){smt.addEventListener('input',()=>{smGrow();clearTimeout(SM.tm);SM.tm=setTimeout(smPaint,250)});if(!SM.bound){sh.addEventListener('change',smEdit);SM.bound=1}}
   if(opts.draft){const d=opts.draft;$('#fA').value=d.a||'';$('#fD').value=d.d||todayISO;if($('#fTm'))$('#fTm').value=d.tm||'';$('#fN').value=d.n||'';F.t=d.t;F.c=d.c;F.acc=d.acc;F.to=d.to;F.loan=d.loan;F.bill=d.bill;paintForm();return}
   if(!t&&!$('#smT'))setTimeout(()=>$('#fA')?.focus(),60);
 }
@@ -964,7 +1032,7 @@ function saveTx0(){
   const tx={id:F.id||uidGen(),t:F.t,a,c:F.t==='x'?'Перевод':F.c,d,n:$('#fN').value.trim(),ts:old&&old.ts?old.ts:Date.now()};if(old){tx.u=Date.now();if(old.src)tx.src=old.src}if(F.acc)tx.acc=F.acc;if(F.t==='x')tx.to=F.to;
   const tmv=($('#fTm')?.value||'').slice(0,5);if(/^\d\d:\d\d$/.test(tmv))tx.tm=tmv;
   if(loan){tx.loan=loan;tx.p=p;applyP(loan,p,-1);touched=true}
-  if(F.bill&&F.t==='e')tx.bill=F.bill;
+  if(F.bill&&F.t==='e'){tx.bill=F.bill;if(F.bym)tx.bym=F.bym}
   (S.months[ym]||(S.months[ym]=[])).push(tx);saveMonth(ym);if(touched)saveLoans();
   if(!F.id)S.cur=ym;close();render();
 }
@@ -996,16 +1064,18 @@ function delLoan(){
   const b=$('#lDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}
   S.del[F.loanId]=Date.now();saveDel();S.loans=S.loans.filter(x=>x.id!==F.loanId);saveLoans();close();render();
 }
-function billForm(id){
-  const b=S.bills.find(x=>x.id===id)||{per:'m',cat:'Налоги и взносы'};F={billId:id||null,per:b.per||'m',del:false};
+function billForm(id,grp){
+  const g0=grp||'Другие платежи',c0=PGCAT[g0]||g0,b=S.bills.find(x=>x.id===id)||{per:'m',grp:g0,cat:S.settings.exp.includes(c0)?c0:'Другое',from:ymOf(todayISO)};F={billId:id||null,per:b.per||'m',del:false};const PL=[...new Set([...pgList(),billGrp(b)])];
   open(`<h3><span>${id?'Изменить платёж':'Новый платёж'}</span><span class="hb"><button class="btn sm primary" data-do="bS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
    <label class="f">Название<input id="bN" value="${esc(b.name||'')}" placeholder="Например: алименты, аренда, ИПН, налог на авто"></label>
    <div class="grid2"><label class="f">Сумма, ₸<input id="bA" inputmode="decimal" value="${b.amount?NF.format(b.amount):''}" placeholder="примерно"></label>
-   <label class="f">Категория<select id="bC">${S.settings.exp.filter(c=>c!=='Кредиты').map(c=>`<option ${c===b.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+   <label class="f">Категория расходов<select id="bC">${S.settings.exp.filter(c=>c!=='Кредиты').map(c=>`<option ${c===b.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
    <p class="lbl" style="margin:0 0 6px">Как часто</p><div class="seg" style="grid-template-columns:1fr 1fr 1fr" id="bPer">${Object.entries({m:'Месяц',q:'Квартал',y:'Год'}).map(([k,v])=>`<button data-per="${k}">${v}</button>`).join('')}</div>
    <div class="grid2"><label class="f">День оплаты<input id="bD" inputmode="numeric" value="${b.day||''}" placeholder="например 25"></label>
    <label class="f" id="bMw">Месяц оплаты<select id="bM">${MN.map((m,i)=>`<option value="${i+1}" ${(b.month||1)===i+1?'selected':''}>${m}</option>`).join('')}</select></label></div>
-   <p class="lbl" style="margin:-4px 0 12px">Если сумма меняется (коммуналка, налоги) — укажите примерную, при оплате впишете точную.</p>
+   <div class="grid2"><label class="f">Раздел<select id="bG">${PL.map(g=>`<option ${g===billGrp(b)?'selected':''}>${esc(g)}</option>`).join('')}</select></label>
+   <label class="f">Платить с месяца<input type="month" id="bF" value="${esc(id?billFrom(b):b.from)}"></label></div>
+   <p class="lbl" style="margin:-4px 0 12px">Если сумма меняется (коммуналка, налоги) — укажите примерную, при оплате впишете точную. Месяцы раньше «платить с» будут серыми.</p>
    <div class="acts">${id?'<button class="btn danger" id="bDel">Удалить</button>':''}<button class="btn primary" id="bS">Сохранить</button></div>`);
   paintPer();
 }
@@ -1013,7 +1083,7 @@ function paintPer(){sh.querySelectorAll('[data-per]').forEach(b=>b.classList.tog
 function saveBill(){
   const name=$('#bN').value.trim();if(!name){$('#bN').focus();return}
   const day=Math.min(31,Math.max(0,Math.round(num($('#bD').value))));
-  const data={u:Date.now(),name,amount:num($('#bA').value),cat:$('#bC').value,per:F.per,day:day||null,month:F.per==='m'?null:+$('#bM').value};
+  const data={u:Date.now(),name,amount:num($('#bA').value),cat:$('#bC').value,grp:$('#bG').value,from:/^\d{4}-\d\d$/.test($('#bF').value)?$('#bF').value:ymOf(todayISO),per:F.per,day:day||null,month:F.per==='m'?null:+$('#bM').value};
   if(F.billId)Object.assign(S.bills.find(x=>x.id===F.billId),data);else S.bills.push({id:uidGen(),...data});
   saveBills();close();render();
 }
@@ -1021,7 +1091,7 @@ function delBill(){
   const b=$('#bDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}
   S.del[F.billId]=Date.now();saveDel();S.bills=S.bills.filter(x=>x.id!==F.billId);saveBills();close();render();
 }
-function payBill(id){const b=S.bills.find(x=>x.id===id);if(b)txForm({t:'e',c:b.cat,bill:id,a:b.amount||''})}
+function payBill(id){const b=S.bills.find(x=>x.id===id);if(b)txForm({t:'e',c:b.cat,bill:id,a:b.amount||'',bym:ymOf(todayISO)})}
 function payForm(id){const l=S.loans.find(x=>x.id===id);if(l)txForm({t:'e',c:'Кредиты',loan:id,a:Math.min(l.payment||0,l.balance)||''})}
 function settingsForm(){
   open(`<h3>Настройки<button class="x" aria-label="Закрыть">×</button></h3>
@@ -1115,6 +1185,15 @@ $('#view').addEventListener('click',e=>{
   const te=e.target.closest('[data-taxed]');if(te){taxEdit(te.dataset.taxed);return}
   const tc=e.target.closest('[data-tc]');if(tc){const[a,b]=tc.dataset.tc.split('|');taxForm(a,+b);return}
   const pb=e.target.closest('[data-paybill]');if(pb){payBill(pb.dataset.paybill);return}
+  const bcl=e.target.closest('[data-bc]');if(bcl){const[a,b]=bcl.dataset.bc.split('|');billCellTap(a,b);return}
+  const pgh=e.target.closest('[data-pg]');if(pgh){pgToggle(pgh.dataset.pg);return}
+  const ab=e.target.closest('[data-addbill]');if(ab){billForm(null,ab.dataset.addbill);return}
+  if(e.target.closest('[data-pgadd]')){pgAddForm();return}
+  const pk=e.target.closest('[data-pgpick]');if(pk){pgAdd(pk.dataset.pgpick);return}
+  if(e.target.closest('#pgOk')){pgAdd($('#pgN').value);return}
+  const pr=e.target.closest('[data-pgren]');if(pr){pgRen(pr.dataset.pgren);return}
+  if(e.target.closest('#pgRok')){pgRenSave();return}
+  const pd=e.target.closest('[data-pgdel]');if(pd){pgDel(pd.dataset.pgdel,pd);return}
   const bb=e.target.closest('[data-bill]');if(bb){billForm(bb.dataset.bill);return}
   if(e.target.closest('#addBill')){billForm();return}
   const ed=e.target.closest('[data-edit]');if(ed){txForm({id:ed.dataset.edit});return}
@@ -1162,7 +1241,9 @@ sh.addEventListener('click',e=>{
   const cpb=e.target.closest('[data-copy]');if(cpb){const t=cpb.dataset.copy==='cld'?claudePrompt():gptPrompt(),out=cpb.nextElementSibling,show=()=>{out.innerHTML='<p class="lbl">Выделите и скопируйте:</p><textarea readonly style="width:100%;min-height:160px"></textarea>';out.querySelector('textarea').value=t};
     try{navigator.clipboard.writeText(t).then(()=>{cpb.textContent='Скопировано ✓ — вставьте в инструкции'},show)}catch(err){show()}return}
   if(e.target.closest('[data-paste]')){pasteForm();return}
+  if(e.target.closest('#smC')){const d=$('#smDock'),m=!d.classList.contains('min');d.classList.toggle('min',m);$('#smC').setAttribute('aria-expanded',String(!m));d.querySelector('.smcl').textContent=m?'Развернуть ⌃':'Свернуть ⌄';if(m){smStop();$('#smMic').classList.remove('on');$('#smT').blur()}else $('#smT').focus();smPad();return}
   if(e.target.closest('#smMic')){smMic();return}
+  if(e.target.closest('#smX')){smStop();const T=$('#smT');T.value='';smGrow();smPaint();smSt('');$('#smMic').classList.remove('on');T.focus();return}
   if(e.target.closest('#smAdd')){smAdd();return}
   const sx=e.target.closest('[data-sx]');if(sx){const x=SM.items[+sx.dataset.sx];if(x)x.bad='x';sx.closest('.smi').remove();const ok=SM.items.filter(x=>!x.bad);const b=$('#smAdd');if(b){if(ok.length)b.textContent='Добавить '+ok.length+' '+plOp(ok.length);else b.remove()}SM.keep=true;return}
   if(e.target.closest('#psClip')){try{navigator.clipboard.readText().then(t=>{$('#psT').value=t;pastePrev()},()=>$('#psT').focus())}catch(err){$('#psT').focus()}return}
@@ -1427,11 +1508,11 @@ function smParse(text){const out=[];let ctxD=null;
     out.push(it)}
   return out}
 let SM={items:[],bound:0};
-function smPaint(){const box=$('#smPrev');if(!box)return;const T=$('#smT').value.trim();if(!T){box.innerHTML='';SM.items=[];return}
+function smPaint(){const box=$('#smPrev');if(!box)return;const T=$('#smT').value.trim();const xb=$('#smX');if(xb)xb.hidden=!T;if(!T){box.innerHTML='';SM.items=[];smPad();return}
   SM.items=smParse(T);const ok=SM.items.filter(x=>!x.bad);
   const opts=(ty,c)=>(ty==='i'?S.settings.inc:S.settings.exp).map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('');
   box.innerHTML=`${SM.items.map((x,i)=>x.bad?`<div class="smi bad">⚠ Не понял сумму: «${esc(x.bad)}»</div>`:`<div class="smi"><span class="smic">${x.t==='x'?'🔁':catEm(x.c)}</span><div class="grow">${x.t==='x'?`<b>Перевод</b>`:`<select data-sc="${i}" class="${x.guess?'guess':''}">${opts(x.t,x.c)}</select>`}<small>${x.t==='i'?'доход · ':''}${dayLabel(x.d)}${x.tm?' · '+x.tm:''}${x.acc?' · '+esc(accNm(x.acc)):''}${x.to?' → '+esc(accNm(x.to)):''}${x.loan?' · '+esc((S.loans.find(l=>l.id===x.loan)||{}).name||''):''}${x.n?' · '+esc(x.n):''}</small></div><input data-sa="${i}" inputmode="decimal" value="${NF.format(x.a)}"><button data-sx="${i}" aria-label="Убрать">×</button></div>`).join('')}
-   ${ok.length?`<button class="btn primary" id="smAdd" style="width:100%;margin-top:8px">Добавить ${ok.length} ${plOp(ok.length)}</button>`:''}${SM.items.some(x=>x.guess)?'<p class="lbl" style="margin:6px 0 0">Категорию с пунктиром я угадал не точно — проверьте. Ваши исправления запоминаются.</p>':''}`}
+   ${ok.length?`<button class="btn primary" id="smAdd" style="width:100%;margin-top:8px">Добавить ${ok.length} ${plOp(ok.length)}</button>`:''}${SM.items.some(x=>x.guess)?'<p class="lbl" style="margin:6px 0 0">Категорию с пунктиром я угадал не точно — проверьте. Ваши исправления запоминаются.</p>':''}`;smPad()}
 function smAdd(){const ok=SM.items.filter(x=>!x.bad);if(!ok.length)return;const learn={...(S.settings.learn||{})},ids=[];
   ok.forEach(x=>{x.id='s-'+uidGen();ids.push(x.id);if(x.t!=='x'&&x.c!==JAR_IN&&x.c!==JAR_OUT&&!x.loan)(x.words||[]).filter(w=>w.length>=3).forEach(w=>{delete learn[w];learn[w]=x.c})});
   const ks=Object.keys(learn);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete learn[k]);S.settings.learn=learn;saveSettings();
@@ -1442,10 +1523,31 @@ function toast(msg,btn,fn){document.querySelectorAll('.toast').forEach(x=>x.remo
   if(btn)t.querySelector('button').onclick=()=>{fn&&fn();t.remove()};setTimeout(()=>t.remove(),7000)}
 function smEdit(e){const sc=e.target.closest('[data-sc]');if(sc){const x=SM.items[+sc.dataset.sc];if(x){x.c=sc.value;x.guess=false;sc.classList.remove('guess');const ic=sc.closest('.smi').querySelector('.smic');if(ic)ic.textContent=catEm(x.c)}return}
   const sa=e.target.closest('[data-sa]');if(sa){const x=SM.items[+sa.dataset.sa];const v=pAmt(sa.value);if(x&&v)x.a=Math.round(v)}}
-function smMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT');
-  if(!SR){T.focus();toast('Нажмите 🎤 на клавиатуре iPhone и говорите');return}
-  try{const r=new SR();r.lang='ru-RU';r.interimResults=true;r.continuous=false;const base=T.value?T.value.trim()+', ':'';const b=$('#smMic');b.classList.add('on');
-    r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;T.value=base+s;smPaint()};r.onend=()=>b.classList.remove('on');r.onerror=()=>{b.classList.remove('on');T.focus();toast('Нажмите 🎤 на клавиатуре iPhone и говорите')};r.start()}catch(e){T.focus()}}
+let REC=null,RECT=null;
+function smStop(){clearTimeout(RECT);if(REC){const r=REC;REC=null;try{r.abort()}catch(e){}}}
+function smSt(t,rec){const e=$('#smSt');if(e){e.textContent=t||'';e.classList.toggle('rec',!!rec)}smPad()}
+function smGrow(){const T=$('#smT');if(!T)return;T.style.height='auto';if(T.value)T.style.height=Math.min(T.scrollHeight+2,120)+'px';smPad()}
+function smPad(){const d=$('#smDock');if(d)sh.style.paddingBottom=(d.offsetHeight+110)+'px'}
+function smDock(){const d=$('#smDock');if(!d)return;smGrow();const vv=window.visualViewport;if(!vv)return;
+  const f=()=>{const dk=$('#smDock');if(!dk){vv.removeEventListener('resize',f);vv.removeEventListener('scroll',f);return}const kb=window.innerHeight-vv.height-vv.offsetTop;dk.style.bottom=kb>80?(kb+8)+'px':''};
+  vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}
+const KBHINT='Нажмите в поле, затем 🎤 на клавиатуре iPhone (внизу справа) и говорите';
+function smMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,T=$('#smT'),b=$('#smMic');
+  if(REC){smStop();b.classList.remove('on');smSt('');return}
+  if(!SR){T.focus();smSt(KBHINT);return}
+  let got=false,err='',started=false;const base=T.value.trim()?T.value.trim()+', ':'';
+  try{const r=new SR();REC=r;r.lang='ru-RU';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+    b.classList.add('on');smSt('Включаю микрофон…',true);
+    r.onstart=()=>{started=true;smSt('🔴 Слушаю — говорите. Нажмите 🎤, чтобы остановить',true)};
+    r.onresult=e=>{if(REC!==r)return;got=true;let s='';for(const x of e.results)s+=x[0].transcript;T.value=base+s;smGrow();smPaint()};
+    r.onerror=e=>{err=e.error||'err'};
+    r.onend=()=>{clearTimeout(RECT);b.classList.remove('on');if(REC===r)REC=null;
+      if(got)smSt('Готово. Проверьте строки выше и нажмите «Добавить»');
+      else if(err==='not-allowed'||err==='service-not-allowed')smSt('Нет доступа к микрофону. '+KBHINT);
+      else if(err==='aborted')smSt('');
+      else smSt('Не расслышал — нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())};
+    r.start();RECT=setTimeout(()=>{if(!started&&REC===r){smStop();b.classList.remove('on');smSt('Микрофон не включился — нажмите 🎤 ещё раз. Или: '+KBHINT.toLowerCase())}},4000)}
+  catch(e){REC=null;b.classList.remove('on');T.focus();smSt(KBHINT)}}
 function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
   const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';

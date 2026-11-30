@@ -31,7 +31,8 @@ button,input,select{font:inherit;color:inherit}
 .bk{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .sync{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:-4px 0 10px;min-height:20px}.sync:empty{display:none}.sync .btn{flex:none}
 header{display:flex;align-items:center;gap:8px;padding:6px 0 10px}
-header h1{font-size:20px;margin:0;flex:1;font-weight:700}
+header h1{font-size:20px;margin:0;flex:1;font-weight:700;min-width:0}.profb{display:inline-flex;align-items:center;gap:8px;max-width:100%;border:0;background:none;font:inherit;font-size:20px;font-weight:700;color:var(--ink);padding:4px 2px;cursor:pointer;text-align:left}.profb .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profb .pc{color:var(--mute);font-size:16px}.profb.biz{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px 12px}
+.prow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:14px;margin:0 0 8px;background:var(--panel)}.prow.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}.prsel{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;font:inherit;color:var(--ink);padding:12px 14px;text-align:left;cursor:pointer}.prsel .pi{font-size:26px}.prsel small{display:block;color:var(--mute);font-size:13px}.pok{font-weight:700;color:var(--good);font-size:18px}.pred{border:0;background:none;font-size:18px;color:var(--mute);padding:12px 14px;cursor:pointer}
 .icon{width:44px;height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;display:grid;place-items:center;cursor:pointer}
 .mnav{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
 .mnav button{width:48px;height:46px;border:0;background:none;font-size:22px;cursor:pointer}
@@ -199,7 +200,7 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Мои финансы</h1><button class="icon" id="gear" aria-label="Настройки">⚙</button></header>
+  <header><h1 id="hT">Мои финансы</h1><button class="icon" id="gear" aria-label="Настройки">⚙</button></header>
   <div class="sync" id="sync"></div>
   <div class="note" id="note"></div>
   <div id="view"><p class="empty">Загрузка…</p></div>
@@ -238,9 +239,22 @@ const afterMonths=k=>{const[y,m]=shiftYm(ymOf(todayISO),k).split('-').map(Number
 const dayLabel=iso=>{const[y,m,d]=iso.split('-').map(Number);return`${d} ${MG[m-1]}`};
 const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
+/* ---------- профили (Личное / ИП / ТОО / контора) ---------- */
+const PROF=(()=>{try{return localStorage.getItem('fin-prof')||'main'}catch(e){return'main'}})();
+const PFX=PROF==='main'?'fin:':'fin@'+PROF+':';
+const PK=k=>PROF==='main'?k:k+'@'+PROF;
+const PKINDS={firm:'Контора / ТОО',ip:'ИП',npo:'Некоммерческая организация',family:'Семья',other:'Другое'};
+function profList(){let L=[];try{L=JSON.parse(localStorage.getItem('fin-profiles')||'[]')}catch(e){}return[{id:'main',name:'Личное',ic:'👤',kind:'me'},...L.filter(x=>x&&x.id&&x.id!=='main')]}
+function profSave(L){try{localStorage.setItem('fin-profiles',JSON.stringify(L.filter(x=>x.id!=='main')))}catch(e){}if(PROF==='main'&&typeof S!=='undefined'&&S.settings){S.settings.profiles=L.filter(x=>x.id!=='main');saveSettings()}}
+const profCur=()=>profList().find(x=>x.id===PROF)||profList()[0];
+const BIZDEF={exp:['Аренда офиса','Зарплата сотрудникам','Налоги и взносы','Реклама','Связь и интернет','Программы и подписки','Канцелярия и офис','Госпошлины и нотариус','Транспорт и такси','Банковские комиссии','Обучение','Представительские','Кредиты','Накопления','Другое'],
+ inc:['Гонорары','Консультации','Абонентское обслуживание','Прочие доходы'],
+ catIcons:{'Аренда офиса':'🏢','Зарплата сотрудникам':'👥','Реклама':'📣','Программы и подписки':'💻','Канцелярия и офис':'📎','Госпошлины и нотариус':'📜','Транспорт и такси':'🚕','Банковские комиссии':'🏦','Обучение':'🎓','Представительские':'🤝','Консультации':'💬','Абонентское обслуживание':'📅'},
+ pgroups:['Налоги и взносы','Аренда офиса','Зарплата','Связь и интернет','Подписки']};
 const DEF={exp:['Продукты','Кафе и рестораны','Авто и бензин','Такси','Аренда жилья','Коммунальные услуги','Алименты','Дом','Связь и интернет','Семья','Здоровье','Одежда','Уход за собой','Подарки','Развлечения','Подписки','Налоги и взносы','Кредиты','Накопления','Другое'],
  inc:['Доход от конторы','Гонорары','Прочие доходы'],extra:0,strategy:'avalanche'};
-const S={settings:{...DEF},loans:[],bills:[],taxes:[],del:{},inboxDone:[],months:{},cur:ymOf(todayISO),tab:'home',q:''};
+const PDEF=PROF==='main'?{}:((profCur()||{}).kind==='family'?{}:BIZDEF);
+const S={settings:{...DEF,...PDEF},loans:[],bills:[],taxes:[],del:{},inboxDone:[],months:{},cur:ymOf(todayISO),tab:'home',q:''};
 let col=null,local=true,loaded=false;
 const queues={};
 const pending=k=>queues[k]&&(queues[k].busy||queues[k].next);
@@ -248,7 +262,7 @@ const note=t=>{$('#note').textContent=t};
 
 /* ---------- хранение ---------- */
 function save(key,data){
-  if(local){try{localStorage.setItem('fin:'+key,JSON.stringify(data))}catch(e){note('Не удалось сохранить в телефоне.')}markDirty();return}
+  if(local){try{localStorage.setItem(PFX+key,JSON.stringify(data))}catch(e){note('Не удалось сохранить в телефоне.')}markDirty();return}
   const q=queues[key]||(queues[key]={busy:false,next:null});q.next=data;if(!q.busy)run(key,q);
 }
 async function run(key,q){
@@ -268,7 +282,7 @@ const saveBills=()=>save('bills',{list:S.bills});
 function apply(id,d){
   if(!d||pending(id))return;
   d=JSON.parse(JSON.stringify(d));
-  if(id==='settings')S.settings={...DEF,...d};
+  if(id==='settings'){S.settings={...DEF,...PDEF,...d};if(PROF==='main'&&Array.isArray(d.profiles)){const L=profList(),m=new Map(L.map(x=>[x.id,x]));d.profiles.forEach(x=>{if(x&&x.id&&!m.has(x.id))m.set(x.id,x)});try{localStorage.setItem('fin-profiles',JSON.stringify([...m.values()].filter(x=>x.id!=='main')))}catch(e){}}}
   else if(id==='loans')S.loans=Array.isArray(d.list)?d.list:[];
   else if(id==='bills')S.bills=Array.isArray(d.list)?d.list:[];
   else if(id==='del')S.del=d.map||{};
@@ -278,7 +292,7 @@ function apply(id,d){
 }
 function goLocal(){
   local=true;loaded=true;
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fin:'))apply(k.slice(4),JSON.parse(localStorage.getItem(k)))}}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PFX))apply(k.slice(PFX.length),JSON.parse(localStorage.getItem(k)))}}catch(e){}
   render();
 }
 
@@ -484,7 +498,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=48;
+const APPV=49;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -956,6 +970,7 @@ function drawChart(){
 }
 function render(){
   const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';[['#hideBtn','#hideLbl'],['#hideBtn2','#hideLbl2']].forEach(([b,l])=>{const x=$(b);if(!x)return;x.innerHTML=E;x.setAttribute('aria-label',HIDE?'Показать цифры':'Скрыть цифры');const y=$(l);if(y)y.textContent=HIDE?'Показать цифры':'Скрыть цифры';x.classList.toggle('on',HIDE)})}
+  paintHdr();
   if(!loaded)return;
   $('#view').innerHTML={home,ops,ana,debts,pays,plan}[S.tab]();
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
@@ -1141,7 +1156,7 @@ function settingsForm(){
 const BK='fin-lastBackup';
 const lastBk=()=>{try{return +localStorage.getItem(BK)||0}catch(e){return 0}};
 const hasData=()=>S.loans.length||S.bills.length||Object.values(S.months).some(a=>a.length);
-function dump(){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fin:'))data[k.slice(4)]=JSON.parse(localStorage.getItem(k))}}catch(e){}return{app:'moi-finansy',v:1,created:new Date().toISOString(),data}}
+function dump(){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PFX))data[k.slice(PFX.length)]=JSON.parse(localStorage.getItem(k))}}catch(e){}return{app:'moi-finansy',v:1,created:new Date().toISOString(),data}}
 async function backup(btn){
   const name=`finansy-${todayISO}.json`,blob=new Blob([JSON.stringify(dump())],{type:'application/json'});
   const done=()=>{try{localStorage.setItem(BK,String(Date.now()))}catch(e){}if(btn)btn.textContent='Копия создана ✓';render()};
@@ -1151,12 +1166,12 @@ async function backup(btn){
 }
 function restore(file){
   const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j||j.app!=='moi-finansy'||!j.data)throw 0;
-    Object.keys(localStorage).filter(k=>k.startsWith('fin:')).forEach(k=>localStorage.removeItem(k));
-    for(const k in j.data)localStorage.setItem('fin:'+k,JSON.stringify(j.data[k]));
+    Object.keys(localStorage).filter(k=>k.startsWith(PFX)).forEach(k=>localStorage.removeItem(k));
+    for(const k in j.data)localStorage.setItem(PFX+k,JSON.stringify(j.data[k]));
     S.settings={...DEF};S.loans=[];S.bills=[];S.months={};goLocal();close();note('Данные восстановлены из копии от '+(j.created||'').slice(0,10).split('-').reverse().join('.'));setTimeout(()=>note(''),6000)}
    catch(e){const o=$('#rsOut');if(o)o.textContent='Это не файл копии «Мои финансы».'}};r.readAsText(file);
 }
-function bkBanner(){if(Date.now()-(+localStorage.getItem('fin-synced')||0)<7*864e5)return'';const l=lastBk();if(!hasData()||Date.now()-l<7*864e5)return'';return`<div class="note bk"><span>${l?'Последняя копия была больше недели назад.':'Копия данных ещё не сделана.'} Сохраните её на Google Диск.</span><button class="btn sm" data-bk>Сохранить</button></div>`}
+function bkBanner(){if(Date.now()-(+localStorage.getItem(PK('fin-synced'))||0)<7*864e5)return'';const l=lastBk();if(!hasData()||Date.now()-l<7*864e5)return'';return`<div class="note bk"><span>${l?'Последняя копия была больше недели назад.':'Копия данных ещё не сделана.'} Сохраните её на Google Диск.</span><button class="btn sm" data-bk>Сохранить</button></div>`}
 function csv(){const rows=[['Дата','Тип','Категория','Сумма','Комментарий']].concat(txOf(S.cur).slice().sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,t.t==='i'?'Доход':t.t==='x'?'Перевод':'Расход',t.c,t.a,t.n||'']));return rows.map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n')}
 
 /* ---------- события ---------- */
@@ -1183,6 +1198,31 @@ $('#fab').addEventListener('click',()=>txForm());
    else{setX(0,true);setTimeout(reset,270)}};
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);
+$('#hT').addEventListener('click',e=>{if(e.target.closest('#profBtn'))profForm()});
+function paintHdr(){const p=profCur(),h=$('#hT');if(!h)return;h.innerHTML=`<button class="profb ${PROF==='main'?'':'biz'}" id="profBtn" aria-label="Сменить профиль"><span class="pi">${p.ic||'👤'}</span><span class="pn">${esc(p.name)}</span><span class="pc">⌄</span></button>`;document.title=PROF==='main'?'Мои финансы':p.name+' — Мои финансы'}
+const PICONS=['⚖️','🏢','💼','🧾','🏪','🤝','❤️','👨‍👩‍👧','🏠','🚗','🎓','🌱','📊','⭐'];
+function profForm(){const L=profList();F={pf:{kind:'firm',ic:'⚖️'}};
+  open(`<h3><span>Профили</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <p class="lbl" style="margin:0 0 8px">У каждого профиля свои операции, счета, кредиты и платежи. Нажмите, чтобы переключиться.</p>
+   ${L.map(x=>`<div class="prow ${x.id===PROF?'on':''}"><button class="prsel" data-prof="${esc(x.id)}"><span class="pi">${x.ic||'👤'}</span><span class="grow"><b>${esc(x.name)}</b><small>${x.id==='main'?'личные деньги':esc(PKINDS[x.kind]||'')}</small></span>${x.id===PROF?'<span class="pok">✓</span>':''}</button>${x.id!=='main'?`<button class="pred" data-profed="${esc(x.id)}" aria-label="Изменить">✎</button>`:''}</div>`).join('')}
+   <h2 style="margin-top:18px;font-size:17px">＋ Новый профиль</h2>
+   <input class="search" id="pfN" placeholder="Например: Адвокатская контора, ИП Иванов" maxlength="40" style="margin:0 0 10px;width:100%">
+   <p class="lbl" style="margin:0 0 6px">Что это</p><div class="chips" id="pfK">${Object.entries(PKINDS).map(([k,v])=>`<button data-pk="${k}" class="${k==='firm'?'on':''}">${v}</button>`).join('')}</div>
+   <p class="lbl" style="margin:10px 0 6px">Иконка</p><div class="icg">${PICONS.map(e=>`<button data-pi="${e}" class="${e==='⚖️'?'on':''}">${e}</button>`).join('')}</div>
+   <button class="btn primary" id="pfAdd" style="width:100%;margin-top:12px">Создать и перейти</button>
+   <p class="lbl" style="margin:8px 0 0">Для организаций сразу будут рабочие категории: аренда офиса, зарплата, реклама, госпошлины, гонорары… Их можно менять.</p>`)}
+function profEdit(id){const x=profList().find(p=>p.id===id);if(!x)return;F={pe:{id,ic:x.ic||'🏢'}};
+  open(`<h3><span>Изменить профиль</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <label class="f">Название<input id="peN" value="${esc(x.name)}" maxlength="40"></label>
+   <p class="lbl" style="margin:0 0 6px">Иконка</p><div class="icg">${PICONS.map(e=>`<button data-pi="${e}" class="${e===F.pe.ic?'on':''}">${e}</button>`).join('')}</div>
+   <div class="acts" style="margin-top:12px">${id!==PROF?'<button class="btn danger" id="peDel">Убрать из списка</button>':''}<button class="btn primary" id="peOk">Сохранить</button></div>
+   ${id!==PROF?'<p class="lbl" style="margin:8px 0 0">«Убрать из списка» не удаляет данные: они остаются на Google Диске, профиль можно вернуть.</p>':''}`)}
+async function profSwitch(id){if(id===PROF){close();return}persistAll();
+  if(LS(PK('fin-dirty'))&&tok){toast('Сохраняю на Google Диск…');try{await sync()}catch(e){}}
+  try{localStorage.setItem('fin-prof',id)}catch(e){}location.reload()}
+function profAdd(){const nm=$('#pfN').value.trim().replace(/\s+/g,' ').slice(0,40);if(!nm){const i=$('#pfN');i.focus();i.placeholder='Впишите название';return}
+  const L=profList();if(L.some(x=>x.name.toLowerCase()===nm.toLowerCase())){toast('Такой профиль уже есть');return}
+  const id='p'+Date.now().toString(36);L.push({id,name:nm,ic:F.pf.ic,kind:F.pf.kind});profSave(L);profSwitch(id)}
 $('#tipsTop').addEventListener('click',()=>tipsSheet());
 $('#hideBtn').addEventListener('click',()=>{HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(e){}render()});
 $('#hideBtn2').addEventListener('click',e=>{e.stopPropagation();HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch(err){}render();if(REOPEN){const st=sh.scrollTop,f=REOPEN;f();sh.scrollTop=st}});
@@ -1236,6 +1276,13 @@ $('#view').addEventListener('input',e=>{
   if(e.target.id==='extra'){clearTimeout(exT);exT=setTimeout(()=>{S.settings.extra=Math.max(0,Math.round(num(e.target.value)));saveSettings();render();const el=$('#extra');el.focus();el.setSelectionRange(el.value.length,el.value.length)},700)}
 });
 sh.addEventListener('click',e=>{
+  const prf=e.target.closest('[data-prof]');if(prf){profSwitch(prf.dataset.prof);return}
+  const pfe=e.target.closest('[data-profed]');if(pfe){profEdit(pfe.dataset.profed);return}
+  const pkk=e.target.closest('[data-pk]');if(pkk){F.pf.kind=pkk.dataset.pk;sh.querySelectorAll('[data-pk]').forEach(b=>b.classList.toggle('on',b===pkk));if(pkk.dataset.pk==='family'&&F.pf.ic==='⚖️'){F.pf.ic='👨‍👩‍👧';sh.querySelectorAll('[data-pi]').forEach(b=>b.classList.toggle('on',b.dataset.pi===F.pf.ic))}return}
+  const ppi=e.target.closest('[data-pi]');if(ppi){if(F.pf)F.pf.ic=ppi.dataset.pi;if(F.pe)F.pe.ic=ppi.dataset.pi;sh.querySelectorAll('[data-pi]').forEach(b=>b.classList.toggle('on',b===ppi));return}
+  if(e.target.closest('#pfAdd')){profAdd();return}
+  if(e.target.closest('#peOk')){const L=profList(),x=L.find(p=>p.id===F.pe.id),nm=$('#peN').value.trim().slice(0,40);if(x){if(nm)x.name=nm;x.ic=F.pe.ic;profSave(L)}paintHdr();profForm();return}
+  if(e.target.closest('#peDel')){const b=e.target.closest('#peDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно убрать?';return}profSave(profList().filter(p=>p.id!==F.pe.id));profForm();return}
   const pk=e.target.closest('[data-pgpick]');if(pk){pgAdd(pk.dataset.pgpick,PGE[pk.dataset.pgpick]);return}
   if(e.target.closest('#pgOk')){pgAdd($('#pgN').value,F.pgi);return}
   if(e.target.closest('#pgRok')){pgRenSave();return}
@@ -1300,7 +1347,7 @@ sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'
 const CLIENT_ID='736987538080-7iuud5dnv74ik19npoqri28ahl1pl8l9.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
 const REDIRECT=location.origin+location.pathname;
-const FOLDER='Мои финансы',MAIN='finansy-data.json',API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
+const FOLDER='Мои финансы',MAIN=PROF==='main'?'finansy-data.json':'finansy-data@'+PROF+'.json',INBOXRE=PROF==='main'?/^(inbox|setup)(?!@)/i:new RegExp('^inbox@'+PROF.replace(/[^\w-]/g,'')+'[-_.]','i'),API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 let tok=null,authErr='',syncing=false,again=false,dirtyT=null;
 const gOn=()=>CLIENT_ID.includes('.apps.googleusercontent.com');
@@ -1330,7 +1377,7 @@ function toDoc(){return{app:'moi-finansy',v:2,saved:new Date().toISOString(),set
 function mergeList(a=[],b=[],del){const m=new Map();for(const x of[...a,...b]){if(!x||!x.id)continue;const o=m.get(x.id);if(!o||U(x)>U(o))m.set(x.id,x)}return[...m.values()].filter(x=>!(del[x.id]>=U(x)))}
 function merge(a,b){const del={...(b.del||{})};for(const k in a.del||{})del[k]=Math.max(del[k]||0,a.del[k]);
   return{...a,settings:((a.settings||{}).u||0)>=((b.settings||{}).u||0)?a.settings:b.settings,loans:mergeList(a.loans,b.loans,del),bills:mergeList(a.bills,b.bills,del),taxes:mergeList(a.taxes,b.taxes,del),tx:mergeList(a.tx,b.tx,del),del,inboxDone:[...new Set([...(a.inboxDone||[]),...(b.inboxDone||[])])]}}
-function persistAll(){try{Object.keys(localStorage).filter(k=>k.startsWith('fin:')).forEach(k=>localStorage.removeItem(k));const w=(k,v)=>localStorage.setItem('fin:'+k,JSON.stringify(v));
+function persistAll(){try{Object.keys(localStorage).filter(k=>k.startsWith(PFX)).forEach(k=>localStorage.removeItem(k));const w=(k,v)=>localStorage.setItem(PFX+k,JSON.stringify(v));
   w('settings',S.settings);w('loans',{list:S.loans});w('bills',{list:S.bills});w('taxes',{list:S.taxes});w('del',{map:S.del});w('inbox',{done:S.inboxDone});for(const ym in S.months)if(S.months[ym].length)w('m-'+ym,{tx:S.months[ym]})}catch(e){}}
 function fromDoc(d){S.settings={...DEF,...(d.settings||{})};S.loans=d.loans||[];S.bills=d.bills||[];S.taxes=d.taxes||[];S.del=d.del||{};S.inboxDone=d.inboxDone||[];S.months={};
   for(const t of d.tx||[]){if(!t||!t.d)continue;(S.months[ymOf(t.d)]||(S.months[ymOf(t.d)]=[])).push(t)}}
@@ -1352,7 +1399,8 @@ function applyInbox(items){
     else if(it.type==='tax'&&it.id){const o={...it};delete o.type;o.u=now;const ex=S.taxes.find(x=>x.id===it.id);if(ex)Object.assign(ex,o);else S.taxes.push(o);n++}
     else if((it.type==='account'||it.type==='cash')&&it.a!=null){const L=accs(),id=String(it.id||'kaspi'),ex=L.find(x=>x.id===id||x.name.toLowerCase()===String(it.name||'').toLowerCase()),at=+new Date(it.at||now);
       if(ex){ex.a=num(it.a);ex.at=at;if(it.name)ex.name=String(it.name)}else L.push({id,name:String(it.name||'Kaspi'),a:num(it.a),at});S.settings.accounts=L;delete S.settings.cash;S.settings.u=now;n++}
-    else if(it.type==='del'&&it.id){S.del[it.id]=now;n++}}
+    else if(it.type==='del'&&it.id){S.del[it.id]=now;n++}
+    else if(it.type==='profile'&&it.id&&it.name&&PROF==='main'){const L=profList();if(!L.find(x=>x.id===it.id)){L.push({id:String(it.id).replace(/[^\w-]/g,'').slice(0,24),name:String(it.name).slice(0,40),ic:String(it.ic||'🏢'),kind:PKINDS[it.kind]?it.kind:'firm'});profSave(L);n++}}}
   return n;
 }
 /* ---------- ввод из ChatGPT и других чатов ---------- */
@@ -1421,7 +1469,7 @@ function pastePrev(){const it=chatRows(parsePaste($('#psT').value),'p-').filter(
 function claudePrompt(){const ln=S.loans.filter(l=>l.balance>0);
   return`Ты помогаешь мне вести учёт денег в приложении «Мои финансы». Данные лежат на моём Google Диске в папке «Мои финансы».
 
-Когда я сообщаю о расходе, доходе или переводе (текстом, голосом, фото чека или выпиской), создай в папке «Мои финансы» НОВЫЙ файл с именем inbox-ГГГГ-ММ-ДД-коротко.json (тип application/json, не превращать в Google Документ) с таким содержимым:
+Когда я сообщаю о расходе, доходе или переводе (текстом, голосом, фото чека или выпиской), создай в папке «Мои финансы» НОВЫЙ файл с именем ${PROF==='main'?'inbox':'inbox@'+PROF}-ГГГГ-ММ-ДД-коротко.json (тип application/json, не превращать в Google Документ) с таким содержимым:
 {"app":"moi-finansy-inbox","items":[
  {"type":"tx","id":"c-уникальный-id","t":"e","a":1500,"c":"Кафе и рестораны","d":"ГГГГ-ММ-ДД","tm":"14:30","n":"кофе","acc":"kaspi"}
 ]}
@@ -1438,7 +1486,8 @@ function claudePrompt(){const ln=S.loans.filter(l=>l.balance>0);
 — Другие файлы в папке не меняй и не удаляй.
 — Исправить запись: в новом файле {"type":"del","id":"старый id"} и новая запись с новым id.
 — В конце коротко перечисли, что записал.`}
-function chatBlock(){const gs=LS('fin-gs'),em='тот же, через который вы вошли в это приложение';
+function chatBlock(){let h=chatBlock0();if(PROF!=='main')h=h.replace(/<details class="acc"><summary>ChatGPT<\/summary>[\s\S]*?<\/details>/,`<p class="lbl">Для профиля «${esc(profCur().name)}» работает ввод через Claude: в его инструкции уже указано, куда класть файлы. Таблица для ChatGPT — пока только в профиле «Личное».</p>`);return h}
+function chatBlock0(){const gs=LS('fin-gs'),em='тот же, через который вы вошли в это приложение';
   return`<h2 style="margin-top:22px">🤖 Вносить через ИИ-чат</h2>
    <p class="lbl" style="margin:0 0 6px">Пишите или говорите чату, что потратили или получили, — он сам внесёт это сюда. Выберите свой чат:</p>
    <details class="acc"><summary>ChatGPT</summary><div class="accb">
@@ -1626,10 +1675,10 @@ function smMic(auto){const SR=window.SpeechRecognition||window.webkitSpeechRecog
   catch(e){REC=null;b.classList.remove('on');if(nth>0&&!auto)smRestart();else{T.focus();smSt(auto?'Нажмите 🎤 и говорите':'Нажмите 🎤 ещё раз. Если не выходит: '+KBHINT.toLowerCase())}}}
 function smResume(){let o=null;try{o=JSON.parse(sessionStorage.getItem('fin-smre')||'null');sessionStorage.removeItem('fin-smre')}catch(e){}
   if(!o||Date.now()-o.at>60000)return;txForm();const T=$('#smT');if(!T)return;T.value=o.t||'';smGrow();smPaint();smSt('Микрофон перезапущен — говорите',true);setTimeout(()=>smMic(true),300)}
-function markDirty(){LS('fin-dirty','1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
+function markDirty(){LS(PK('fin-dirty'),'1');clearTimeout(dirtyT);dirtyT=setTimeout(sync,1500)}
 function status(k,n){const el=$('#sync');if(!el)return;if(!gOn()){el.innerHTML='';return}
-  const t=+LS('fin-synced')||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
-  el.innerHTML=k==='login'?`<span>☁ Google Диск не подключён${LS('fin-dirty')?' · есть несохранённые изменения':''}</span><button class="btn sm primary" id="gLogin">Войти в Google</button>`
+  const t=+LS(PK('fin-synced'))||0,tm=t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+  el.innerHTML=k==='login'?`<span>☁ Google Диск не подключён${LS(PK('fin-dirty'))?' · есть несохранённые изменения':''}</span><button class="btn sm primary" id="gLogin">Войти в Google</button>`
    :k==='busy'?'<span>☁ Синхронизация…</span>'
    :k==='err'?'<span>☁ Нет связи с Google Диском. Данные сохранены в телефоне.</span><button class="btn sm" id="gSync">Повторить</button>'
    :`<span>☁ Google Диск · ${tm}${n?` · новых из чата: ${n}`:''}</span><button class="btn sm" id="gSync">Обновить</button>`}
@@ -1649,16 +1698,16 @@ async function sync(){
     if(main){const rem=await media(main.id);if(rem&&rem.app==='moi-finansy')doc=merge(doc,rem)}
     fromDoc(doc);
     let n=0;
-    for(const f of files.filter(f=>/^inbox/i.test(f.name)&&!S.inboxDone.includes(f.id)).sort((a,b)=>a.modifiedTime.localeCompare(b.modifiedTime))){
+    for(const f of files.filter(f=>INBOXRE.test(f.name)&&!S.inboxDone.includes(f.id)).sort((a,b)=>a.modifiedTime.localeCompare(b.modifiedTime))){
       try{const j=await media(f.id);n+=applyInbox(Array.isArray(j)?j:(j.items||[]))}catch(e){if(e&&e.auth)throw e}
       S.inboxDone.push(f.id)}
-    try{n+=await chatSheet(fid,files)}catch(e){if(e&&e.auth)throw e;console.warn('gs',e)}
+    if(PROF==='main')try{n+=await chatSheet(fid,files)}catch(e){if(e&&e.auth)throw e;console.warn('gs',e)}
     const body=JSON.stringify(toDoc());
     if(main)await g(UP+'/'+main.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
     else{const bd='fin'+Date.now();
       await g(UP+'?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},
         body:`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:MAIN,parents:[fid],mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`})}
-    persistAll();LS('fin-dirty',null);LS('fin-synced',String(Date.now()));if(GSMT){LS('fin-gs-mt',GSMT);GSMT=null}
+    persistAll();LS(PK('fin-dirty'),null);LS(PK('fin-synced'),String(Date.now()));if(GSMT){LS('fin-gs-mt',GSMT);GSMT=null}
     try{await exportExcel(fid,files)}catch(e){if(e&&e.auth)throw e;console.warn('excel',e)}
     status('ok',n);if(!ov.classList.contains('open'))render();
   }catch(e){status(e&&e.auth?'login':'err')}
@@ -1707,11 +1756,12 @@ async function putXlsx(fid,files,name,wb){
   await g(UP+'?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:new Blob([head,ab,`\r\n--${bd}--`])});
 }
 async function exportExcel(fid,files){
-  const d=toDoc();delete d.saved;delete d.inboxDone;const h=hsh(JSON.stringify(d));if(LS('fin-xlsx')===h)return;
+  const d=toDoc();delete d.saved;delete d.inboxDone;const h=hsh(JSON.stringify(d));if(LS(PK('fin-xlsx'))===h)return;
   await loadXLSX();
-  await putXlsx(fid,files,'Доходы и расходы.xlsx',bookFinance());
-  for(const y of[...new Set(S.taxes.map(t=>String(t.year)))])await putXlsx(fid,files,'Налоги '+y+'.xlsx',bookTaxes(y));
-  LS('fin-xlsx',h);
+  const sfx=PROF==='main'?'':' — '+(profCur().name||PROF).replace(/[\\/:*?"<>|]/g,'');
+  await putXlsx(fid,files,'Доходы и расходы'+sfx+'.xlsx',bookFinance());
+  for(const y of[...new Set(S.taxes.map(t=>String(t.year)))])await putXlsx(fid,files,'Налоги '+y+sfx+'.xlsx',bookTaxes(y));
+  LS(PK('fin-xlsx'),h);
 }
 function trySilent(){if(!gOn()||tok||!LS('fin-was')||authErr)return false;const last=+LS('fin-silent-at')||0;if(Date.now()-last<10*60e3)return false;LS('fin-silent-at',String(Date.now()));login(true);return true}
 document.addEventListener('click',e=>{if(e.target.closest('#gLogin'))login(false);else if(e.target.closest('#gSync'))sync()});
@@ -1728,11 +1778,11 @@ let UPCHK=0;
 async function checkUpdate(){if(location.protocol!=='https:'||Date.now()-UPCHK<20000)return;UPCHK=Date.now();
   try{const t=await fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const v=+((t.match(/finansy-v(\d+)/)||[])[1]||0);if(!v||v<=APPV)return;
     try{const rg=await navigator.serviceWorker?.getRegistration();await rg?.update()}catch(e){}
-    const busy=ov.classList.contains('open')||LS('fin-dirty');
+    const busy=ov.classList.contains('open')||LS(PK('fin-dirty'));
     let rl=0;try{rl=+(sessionStorage.getItem('fin-rl-'+v)||0)}catch(e){}
     if(!busy&&Date.now()-rl>120000){try{sessionStorage.setItem('fin-rl-'+v,String(Date.now()))}catch(e){}await new Promise(r=>setTimeout(r,800));location.reload();return}
     if(document.querySelector('.upd'))return;const b=document.createElement('div');b.className='toast upd';b.innerHTML=`<span>Вышла новая версия (${v})</span><button>Обновить</button>`;document.body.appendChild(b);
-    b.querySelector('button').onclick=async()=>{b.querySelector('button').textContent='…';try{if(LS('fin-dirty')&&tok)await sync()}catch(e){}location.reload()}}catch(e){}}
+    b.querySelector('button').onclick=async()=>{b.querySelector('button').textContent='…';try{if(LS(PK('fin-dirty'))&&tok)await sync()}catch(e){}location.reload()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(checkUpdate,2500)});
 setTimeout(smResume,400);
 window.addEventListener('pageshow',()=>setTimeout(checkUpdate,2500));setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},30*60000);

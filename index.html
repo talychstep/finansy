@@ -247,9 +247,9 @@ const PKINDS={firm:'Контора / ТОО',ip:'ИП',npo:'Некоммерче
 function profList(){let L=[];try{L=JSON.parse(localStorage.getItem('fin-profiles')||'[]')}catch(e){}return[{id:'main',name:'Личное',ic:'👤',kind:'me'},...L.filter(x=>x&&x.id&&x.id!=='main')]}
 function profSave(L){try{localStorage.setItem('fin-profiles',JSON.stringify(L.filter(x=>x.id!=='main')))}catch(e){}if(PROF==='main'&&typeof S!=='undefined'&&S.settings){S.settings.profiles=L.filter(x=>x.id!=='main');saveSettings()}}
 const profCur=()=>profList().find(x=>x.id===PROF)||profList()[0];
-const BIZDEF={exp:['Аренда офиса','Зарплата сотрудникам','Налоги и взносы','Реклама','Связь и интернет','Программы и подписки','Канцелярия и офис','Госпошлины и нотариус','Транспорт и такси','Банковские комиссии','Обучение','Представительские','Кредиты','Накопления','Другое'],
+const BIZDEF={exp:['Аренда офиса','Зарплата владельца','Зарплата сотрудникам','Налоги и взносы','Реклама','Связь и интернет','Программы и подписки','Канцелярия и офис','Госпошлины и нотариус','Транспорт и такси','Банковские комиссии','Обучение','Представительские','Кредиты','Накопления','Другое'],
  inc:['Гонорары','Консультации','Абонентское обслуживание','Прочие доходы'],
- catIcons:{'Аренда офиса':'🏢','Зарплата сотрудникам':'👥','Реклама':'📣','Программы и подписки':'💻','Канцелярия и офис':'📎','Госпошлины и нотариус':'📜','Транспорт и такси':'🚕','Банковские комиссии':'🏦','Обучение':'🎓','Представительские':'🤝','Консультации':'💬','Абонентское обслуживание':'📅'},
+ catIcons:{'Зарплата владельца':'👤','Аренда офиса':'🏢','Зарплата сотрудникам':'👥','Реклама':'📣','Программы и подписки':'💻','Канцелярия и офис':'📎','Госпошлины и нотариус':'📜','Транспорт и такси':'🚕','Банковские комиссии':'🏦','Обучение':'🎓','Представительские':'🤝','Консультации':'💬','Абонентское обслуживание':'📅'},
  pgroups:['Налоги и взносы','Аренда офиса','Зарплата','Связь и интернет','Подписки']};
 const DEF={exp:['Продукты','Кафе и рестораны','Авто и бензин','Такси','Аренда жилья','Коммунальные услуги','Алименты','Дом','Связь и интернет','Семья','Здоровье','Одежда','Уход за собой','Подарки','Развлечения','Подписки','Налоги и взносы','Кредиты','Накопления','Другое'],
  inc:['Доход от конторы','Гонорары','Прочие доходы'],extra:0,strategy:'avalanche'};
@@ -498,7 +498,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=49;
+const APPV=50;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -678,7 +678,14 @@ function bktGroups(sch,key,ym){const G={},add=(c,a,t)=>{const g=G[c]=G[c]||{c,a:
   return Object.values(G).sort((a,b)=>b.a-a.a)}
 function bktList(sch,key,ym){const L=bktGroups(sch,key,ym);if(!L.length)return'<div class="bkl"><p class="lbl" style="margin:4px 0">Трат в этой части пока нет.</p></div>';
   return`<div class="bkl">${L.map(g=>{const on=S.bkc===g.c,ic=g.c==='Кредиты сверх графика'?'Кредиты':g.c;return`<div class="lrow" data-bkc="${esc(g.c)}" style="cursor:pointer">${icon(ic,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(g.c)}</span><span class="amt">${fmt(g.a)}</span></div><small>${g.tx.length} ${plOp(g.tx.length)}${g.c!=='Кредиты'&&g.c!=='Кредиты сверх графика'&&g.c!==JAR_IN?` · <button class="clsb" data-cls="${esc(g.c)}">${isNeed(g.c)?'→ в желания':'→ в нужды'}</button>`:''}</small></div><span class="chev" style="transform:rotate(${on?90:0}deg)">›</span></div>${on?`<div class="bko">${g.tx.slice().sort(txOrd).reverse().map(t=>{const l=t.loan&&S.loans.find(x=>x.id===t.loan);return`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer;padding:8px 0"><div class="grow">${dayLabel(t.d)}${txTime(t)?' · '+txTime(t):''}${l||t.n?`<small>${[l?esc(l.name):'',t.n?esc(t.n):''].filter(Boolean).join(' · ')}</small>`:''}</div><span class="amt">−${fmt(t.a)}</span><span class="chev" style="margin-left:6px">✎</span></div>`}).join('')}</div>`:''}`}).join('')}<p class="lbl" style="margin:6px 0 0">Нажмите на операцию, чтобы поменять категорию или сумму. Кнопка «→ в нужды / в желания» переносит всю категорию — так будет считаться и дальше.</p></div>`}
-function methCard(){const m=S.mth||LS('fin-mth')||'503',ym=S.cur;let body;
+function pfCard(){const ym=S.cur,T=txOf(ym),inc=incOf(ym),ex=T.filter(t=>t.t==='e'),sum=f=>ex.filter(f).reduce((s,t)=>s+t.a,0);
+  const own=sum(t=>/владельц/i.test(t.c)),tax=sum(t=>t.c==='Налоги и взносы'),prof=sum(t=>t.c===JAR_IN),opx=sum(t=>!/владельц/i.test(t.c)&&t.c!=='Налоги и взносы'&&t.c!==JAR_IN);
+  const P=[['💰 Прибыль (отложено)',prof,5,1],['👤 Зарплата владельца',own,50,0],['🧾 Налоги и взносы',tax,15,1],['🏢 Расходы бизнеса',opx,30,0]];
+  const body=inc?`<p class="lbl" style="margin:0 0 6px">Пришло за ${MN[mOf(ym)-1].toLowerCase()}: <b style="color:var(--ink)">${fmt(inc)}</b></p>`+P.map(([n,f,pc,min],i)=>{const plan=inc*pc/100,d=f-plan,bad=min?d<0:d>0;
+    return`<div class="vrow"><div class="vl"><span>${n} · ${pc}%</span><b>${fmt(f)}</b></div><div class="vtr mk"><i style="width:${Math.max(2,Math.min(100,f/inc*100/ (pc*2)*100))}%;background:${VC[i]}"></i><u style="left:50%"><em>${pc}%</em></u></div><p class="lbl" style="margin:2px 0 8px;color:${bad?'#e8590c':'var(--good)'}">${min?(d<0?'не хватает до нормы '+fmt(-d):'норма выполнена'):(d>0?'больше нормы на '+fmt(d):'в пределах нормы, остаток '+fmt(-d))} · по правилу ${fmt(plan)}</p></div>`}).join(''):vNote('За этот месяц поступлений нет — распределение считается от оплат клиентов.');
+  return`<div class="card"><h2 style="margin:0 0 10px">Как распределены деньги бизнеса</h2><p class="lbl" style="margin:0 0 10px">Метод «Сначала прибыль»: 5% прибыль, 50% зарплата владельца, 15% налоги, 30% расходы.</p>${body}
+   <p class="lbl" style="margin:4px 0 0">Прибыль — это расходы в категории «Накопления». Свою зарплату записывайте категорией «Зарплата владельца».</p><button class="btn sm" data-tipsg="bpf" style="margin-top:10px">Как это работает →</button></div>`}
+function methCard(){if(PROF!=='main'&&(profCur()||{}).kind!=='family')return pfCard();const m=S.mth||LS('fin-mth')||'503',ym=S.cur;let body;
   if(m==='503'){const r=r503(ym);body=r?viz('my503','',ym,1):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
   else{const r=rJars(ym);body=r?jarsHtml(r,1):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
   return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><h2 style="margin:0">Как распределён доход</h2></div>
@@ -699,6 +706,10 @@ function monthlyNeed(){const lo=S.loans.filter(l=>l.balance>0).reduce((s,l)=>s+(
 function viz(k,c){
  const mn=ym=>MN[+ym.slice(5)-1].toLowerCase();
  if(k==='split503')return`<div class="vz">${splitBar([[50,'Нужды'],[30,'Желания'],[20,'Цели']])}</div>`;
+ if(k==='pfsplit')return`<div class="vz">${splitBar([[5,'Прибыль'],[50,'Зарплата владельца'],[15,'Налоги'],[30,'Расходы бизнеса']])}</div>`;
+ if(k==='pfmy'){const ym=vMonth(),P=[[5,'💰 Прибыль'],[50,'👤 Зарплата владельца'],[15,'🧾 Налоги'],[30,'🏢 Расходы бизнеса']];if(!ym)return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Пример: оплаты клиентов за месяц 2 000 000 ₸</p>${hRows(P.map((x,i)=>[x[1]+' · '+x[0]+'%',x[0],fmt(2e6*x[0]/100),VC[i]]),50)}</div>`;
+   const inc=incOf(ym);return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Пришло за ${mn(ym)}: <b style="color:var(--ink)">${fmt(inc)}</b></p>${hRows(P.map((x,i)=>[x[1]+' · '+x[0]+'%',x[0],fmt(inc*x[0]/100),VC[i]]),50)}</div>`}
+ if(k==='bcash')return`<div class="vz"><p class="lbl" style="margin:0 0 4px">Пример месяца юридической фирмы</p>${hRows([['Работы сдано клиентам',1000000,'1 000 000 ₸','#2f9e44'],['Клиенты реально заплатили',550000,'550 000 ₸','#1c7ed6'],['Нужно заплатить: аренда, зарплаты, налоги',800000,'800 000 ₸','#e03131']],1000000)}<p class="lbl" style="margin:6px 0 0">Прибыль по бумагам есть, а на счёте не хватает <b style="color:#e03131">250 000 ₸</b>.</p></div>`;
  if(k==='split60')return`<div class="vz">${splitBar([[60,'Жизнь'],[10,'Пенсия'],[10,'Накопления'],[10,'Редкие траты'],[10,'Радость']])}</div>`;
  if(k==='my503'){const r=r503(arguments[2]);if(!r)return vNote('Добавьте доходы за месяц — и здесь появится ваш расклад по 50/30/20.');
    const R=[['Нужды',r.n,50],['Желания',r.w,30],['Цели',r.g,20]];
@@ -729,6 +740,8 @@ function viz(k,c){
 function tipBooks(){
   const L=window.LIB||{},B={},bk=k=>L[k]?{n:L[k].n,c:L[k].c,ch:L[k].ch.slice()}:null;
   const tn=tipsNow();if(tn.length)B.now={n:'Сейчас',c:GC.now,ch:[['',tn]]};
+  const BIZK=['bpf','bsep','bcash','btax','bnum','bprice','bmeth','bsafe','bread'],isBiz=PROF!=='main'&&(profCur()||{}).kind!=='family';
+  if(isBiz)BIZK.forEach(k=>{const b=bk(k);if(b)B[k]=b});
   ['b503','jars'].forEach(k=>{const b=bk(k);if(b)B[k]=b});
   [['pay',tipsPay(),'❄️ Снежный ком',GC.pay],['int',tipsInt(),'🏔️ Лавина',GC.int]].forEach(([k,T,n,c])=>{const b=bk(k)||{n,c,ch:[]};if(T.length)b.ch.unshift(['Ваш план',T]);if(b.ch.length)B[k]=b});
   ['cush','goal','prod','safe','buy','meth','read'].forEach(k=>{const b=bk(k);if(b)B[k]=b});
@@ -1519,6 +1532,7 @@ function chatBlock0(){const gs=LS('fin-gs'),em='тот же, через кото
    </div></details>`}
 /* ---------- умный ввод (без ИИ, на правилах) ---------- */
 const NUMW={'ноль':0,'один':1,'одна':1,'одну':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'шестьсот':600,'семьсот':700,'восемьсот':800,'девятьсот':900,'полтора':1.5,'полторы':1.5};
+const KWB=[[['аренд'],['Аренда офиса']],[['владельц'],['Зарплата владельца']],[['сотрудник','помощник','бухгалтер','секретар','зарплат','аванс сотруд'],['Зарплата сотрудникам']],[['госпошлин','пошлин','нотариус','нотариал'],['Госпошлины и нотариус']],[['реклам','таргет','google','гугл','instagram','инстаграм','продвижен'],['Реклама']],[['канцеляр','бумаг','картридж','принтер'],['Канцелярия и офис']],[['комисси'],['Банковские комиссии']],[['advodesk','программ','1с','crm'],['Программы и подписки']]];
 const KW=[
  [['кофе','кофейн','starbucks','латте','капучин'],['Кофе с собой','Кафе и рестораны']],
  [['бургер','шаурм','донер','kfc','макдон','mcdon','пицц','хот-дог','хотдог'],['Фастфуд','Кафе и рестораны']],
@@ -1575,7 +1589,7 @@ function smPick(list,k){const L=S.settings[k];return list.map(catAlias).find(c=>
 function smCat(words,ty){const k=ty==='i'?'inc':'exp',L=S.settings[k],learn=S.settings.learn||{};
   for(const w of words)if(learn[w]&&L.includes(learn[w]))return learn[w];
   const H=smHist();let best=null,bs=0;for(const w of words){const m=H[w];if(!m)continue;for(const c in m)if(L.includes(c)&&m[c]>bs){bs=m[c];best=c}}if(best&&bs>=1)return best;
-  const T=words.join(' ');for(const [st,cats] of (ty==='i'?KWI:KW))if(st.some(s=>words.some(w=>w.startsWith(s))||(s.includes(' ')&&T.includes(s)))){const c=smPick(cats,k);if(c)return c}
+  const T=words.join(' ');for(const [st,cats] of (ty==='i'?KWI:(PROF!=='main'?[...KWB,...KW]:KW)))if(st.some(s=>words.some(w=>w.startsWith(s))||(s.includes(' ')&&T.includes(s)))){const c=smPick(cats,k);if(c)return c}
   for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.some(s=>words.some(w=>w.startsWith(s))))return c}
   return null}
 /* разбивает «лекарство 5000 ресторан 2000 тренировка 3000» на отдельные траты */
@@ -1597,7 +1611,7 @@ function smParse(text){const out=[];let ctxD=null;
   for(let seg of segs){let s=' '+seg+' ';const dt=smDate(s);if(dt){ctxD=dt.d;s=s.replace(dt.raw,' ')}
     let tm=null,mm=s.match(/\bв?\s?(\d{1,2})[:](\d{2})\b/);if(mm){tm=pad(+mm[1])+':'+mm[2];s=s.replace(mm[0],' ')}
     const nm=smNum(s);if(!nm||!nm.v){if(!dt)out.push({bad:seg});continue}s=s.replace(nm.raw,' ');
-    const low=s.toLowerCase().replace(/ё/g,'е');let ty=/(^|\s)(пришл|получил|зарплат|гонорар|доход|поступ|пополнен|вернул[аи]?\s+мне|кэшбэк|кешбек|аванс|преми)/.test(low)?'i':'e';
+    const low=s.toLowerCase().replace(/ё/g,'е');let ty=(PROF!=='main'?/(^|\s)(пришл|получил|гонорар|оплатил клиент|клиент|доход|поступ|абонент|консультац)/:/(^|\s)(пришл|получил|зарплат|гонорар|доход|поступ|пополнен|вернул[аи]?\s+мне|кэшбэк|кешбек|аванс|преми)/).test(low)?'i':'e';
     const ac=smAcc(low);let it={type:'tx',t:ty,a:Math.round(nm.v),d:ctxD||todayISO};if(tm)it.tm=tm;
     if(/перев[её]л|перекинул|перевод|скинул/.test(low)&&ac.length>=2){const w=' '+low,na=accAl(ac[0]).some(x=>new RegExp('на\\s+'+x).test(w)),[fr,to]=na?[ac[1],ac[0]]:[ac[0],ac[1]];it.t='x';it.acc=fr.id;it.to=to.id;it.c='Перевод'}
     else if(ac.length)it.acc=ac[0].id;

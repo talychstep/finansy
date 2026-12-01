@@ -600,7 +600,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=57;
+const APPV=58;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1323,7 +1323,7 @@ $('#fab').addEventListener('click',()=>txForm());
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);
 $('#hT').addEventListener('click',e=>{if(e.target.closest('#profBtn'))profForm()});
-{let last=0,tm=null,blk=0;$('#tabProf').addEventListener('click',e=>{e.preventDefault();const now=Date.now();if(now<blk)return;if(S.tab!=='grid'){clearTimeout(tm);last=0;blk=now+650;HEDIT=false;S.tab='grid';render();scrollTo(0,0);return}if(now-last<400){clearTimeout(tm);last=0;const L=profList();if(L.length<2){profForm();return}const i=L.findIndex(x=>x.id===PROF),nx=L[(i+1)%L.length];const b=$('#tabProf');b.textContent=nx.ic||'👤';toast('Переключаю: '+nx.name);profSwitch(nx.id);return}last=now;tm=setTimeout(()=>{last=0;toast('Нажмите дважды, чтобы переключить профиль','Все профили',profForm)},420)})}
+{let last=0,tm=null,blk=0;$('#tabProf').addEventListener('click',e=>{e.preventDefault();const now=Date.now();if(now<blk)return;if(S.tab!=='grid'){clearTimeout(tm);last=0;blk=now+650;HEDIT=false;S.tab='grid';render();scrollTo(0,0);return}if(now-last<400){clearTimeout(tm);last=0;const L=profList();if(L.length<2){profForm();return}const i=L.findIndex(x=>x.id===PROF),nx=L[(i+1)%L.length];const b=$('#tabProf');b.textContent=nx.ic||'👤';toast('Переключаю: '+nx.name);profSwitch(nx.id);return}last=now;tm=setTimeout(()=>{last=0;let sh1=false;try{sh1=localStorage.getItem('fin-profhint')==='1';localStorage.setItem('fin-profhint','1')}catch(_){}if(!sh1)toast('Нажмите дважды, чтобы переключить профиль','Все профили',profForm)},420)})}
 function paintHdr(){const p=profCur(),h=$('#hT'),tp=$('#tabProf');if(tp)tp.textContent=p.ic||'👤';if(!h)return;h.innerHTML=`<button class="profb ${PROF==='main'?'':'biz'}" id="profBtn" aria-label="Сменить профиль"><span class="pi">${p.ic||'👤'}</span><span class="pn">${esc(p.name)}</span><span class="pc">⌄</span></button>`;document.title=PROF==='main'?'Мои финансы':p.name+' — Мои финансы'}
 const PICONS=['⚖️','🏢','💼','🧾','🏪','🤝','❤️','👨‍👩‍👧','🏠','🚗','🎓','🌱','📊','⭐'];
 function profForm(){const L=profList();F={pf:{kind:'firm',ic:'⚖️'}};

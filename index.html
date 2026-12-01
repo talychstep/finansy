@@ -580,13 +580,15 @@ function ana(){
      <p class="lbl" style="margin:4px 0 6px">Сколько вы готовы тратить в месяц по категории. Лимит действует каждый месяц.</p>
      ${ks.map(c=>{const v=by[c]||0,Lc=LM[c];return`<div class="lrow" data-lim="${esc(c)}">${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c)}</span>${Lc?`<span class="amt ${v>Lc?'neg':''}">${fmt(v)} <small style="display:inline">из ${fmt(Lc)}</small></span>`:`<span class="setl">Установить</span>`}</div>${Lc?`<div class="bar"><i style="width:${Math.min(100,v/Lc*100).toFixed(1)}%;background:${limCol(v/Lc)}"></i></div><small style="color:var(--mute);font-size:12px">${v>Lc?'Превышен на '+fmt(v-Lc):'Осталось '+fmt(Lc-v)}</small>`:''}</div></div>`}).join('')}
      <button class="btn sm" data-limnew style="margin-top:10px">+ Лимит для категории</button></div>`}
-  return monthNav()+`<div class="seg" style="margin-bottom:12px"><button data-am="e" class="${md==='e'?'on':''}">Расходы</button><button data-am="i" class="${md==='i'?'on':''}">Доходы</button></div>
-   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="lbl">${md==='e'?'Всего расходов':'Всего доходов'}</p><div class="hero" style="font-size:clamp(26px,8vw,34px)">${fmt(tot)}</div></div>
-   <div class="vt"><button data-av="bar" class="${vw==='bar'?'on':''}">По дням</button><button data-av="pie" class="${vw==='pie'?'on':''}">Доли</button></div></div>
+  const LM2=lims(),lt2=Object.values(LM2).reduce((s,v)=>s+v,0),ls2=Object.keys(LM2).reduce((s,c)=>s+(by[c]||0),0),biz=PROF!=='main'&&(profCur()||{}).kind!=='family';
+  return monthNav()+`<div class="seg" style="margin-bottom:12px"><button data-am="e" class="${md==='e'?'on':''}">Расходы</button><button data-am="i" class="${md==='i'?'on':''}">Доходы</button></div>`+
+   fold('atot',md==='e'?'💸 Всего расходов':'💰 Всего доходов',`<b style="color:var(--ink)">${fmt(tot)}</b>${prev?' · прошлый месяц '+fmt(prev):''}`,`<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><div class="vt"><button data-av="bar" class="${vw==='bar'?'on':''}">По дням</button><button data-av="pie" class="${vw==='pie'?'on':''}">Доли</button></div></div>
    ${fig}
-   <div class="two"><div><p class="lbl">Прошлый месяц</p><b>${prev?fmt(prev):'—'}</b></div><div><p class="lbl">В среднем в день</p><b>${fmt(tot/Math.max(1,el))}</b></div></div></div>
-   ${methCard()}
-   ${cats.length?`<div class="card"><h2>По категориям</h2>${list}</div>`:''}${lim}${flow()}`;
+   <div class="two"><div><p class="lbl">Прошлый месяц</p><b>${prev?fmt(prev):'—'}</b></div><div><p class="lbl">В среднем в день</p><b>${fmt(tot/Math.max(1,el))}</b></div></div>`)+
+   foldIn('ameth',biz?'🏢 Как распределены деньги бизнеса':'⚖️ Как распределён доход','',methCard())+
+   (cats.length?fold('acat','🗂 По категориям',`${cats.length} ${plur(cats.length,'категория','категории','категорий')} · больше всего: ${esc(cats[0][0])}`,list):'')+
+   (lim?foldIn('alim','🎯 Лимиты на месяц',lt2?`${fmt(ls2)} из ${fmt(lt2)}`:'пока не установлены',lim):'')+
+   foldIn('aflow','🔄 Денежный поток','',flow());
 }
 function flow(){
   const L=txOf(S.cur).filter(t=>!isJm(t)),inc=L.filter(t=>t.t==='i').reduce((s,t)=>s+t.a,0),exp=L.filter(t=>t.t==='e').reduce((s,t)=>s+t.a,0),bal=inc-exp,mx=Math.max(inc,exp)||1;
@@ -628,7 +630,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=62;
+const APPV=63;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -681,6 +683,7 @@ function payCal(){
    ${fin.left>0.5?`<button class="btn sm" data-pmmore style="margin-top:12px;width:100%">Показать ещё 12 месяцев</button>`:`<p class="lbl" style="margin-top:12px;text-align:center">🏁 По графику все кредиты будут закрыты к ${afterMonths(P.reduce((a,m,i)=>m.due>0?i:a,0))}</p>`}`);
 }
 const FOLD=new Set();
+function foldIn(k,t,sum,card){if(!card)return'';let x=card.trim().replace(/^<div class="card">/,'').replace(/<\/div>$/,'').replace(/<h2[^>]*>[\s\S]*?<\/h2>/,'');return fold(k,t,sum,x)}
 function fold(k,t,sum,body){const o=FOLD.has(k);return`<div class="card"><div class="fh" data-fold="${k}"><div class="grow"><h2 style="margin:0">${t}</h2>${sum?`<small>${sum}</small>`:''}</div><span class="fc ${o?'o':''}">›</span></div>${o?`<div style="margin-top:12px">${body}</div>`:''}</div>`}
 function quickList(){return S.loans.filter(l=>l.balance>0&&l.payment>0).map(l=>{const r=(l.rate||0)/1200,B=l.balance,P=l.payment;
     const n=r?(1-r*B/P>0?Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)):999):Math.ceil(B/P);return{l,n,sc:P/B}}).filter(o=>o.n>2).sort((a,b)=>b.sc-a.sc)}

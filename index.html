@@ -498,7 +498,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=50;
+const APPV=52;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -678,13 +678,19 @@ function bktGroups(sch,key,ym){const G={},add=(c,a,t)=>{const g=G[c]=G[c]||{c,a:
   return Object.values(G).sort((a,b)=>b.a-a.a)}
 function bktList(sch,key,ym){const L=bktGroups(sch,key,ym);if(!L.length)return'<div class="bkl"><p class="lbl" style="margin:4px 0">Трат в этой части пока нет.</p></div>';
   return`<div class="bkl">${L.map(g=>{const on=S.bkc===g.c,ic=g.c==='Кредиты сверх графика'?'Кредиты':g.c;return`<div class="lrow" data-bkc="${esc(g.c)}" style="cursor:pointer">${icon(ic,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(g.c)}</span><span class="amt">${fmt(g.a)}</span></div><small>${g.tx.length} ${plOp(g.tx.length)}${g.c!=='Кредиты'&&g.c!=='Кредиты сверх графика'&&g.c!==JAR_IN?` · <button class="clsb" data-cls="${esc(g.c)}">${isNeed(g.c)?'→ в желания':'→ в нужды'}</button>`:''}</small></div><span class="chev" style="transform:rotate(${on?90:0}deg)">›</span></div>${on?`<div class="bko">${g.tx.slice().sort(txOrd).reverse().map(t=>{const l=t.loan&&S.loans.find(x=>x.id===t.loan);return`<div class="row" data-edit="${esc(t.id)}" style="cursor:pointer;padding:8px 0"><div class="grow">${dayLabel(t.d)}${txTime(t)?' · '+txTime(t):''}${l||t.n?`<small>${[l?esc(l.name):'',t.n?esc(t.n):''].filter(Boolean).join(' · ')}</small>`:''}</div><span class="amt">−${fmt(t.a)}</span><span class="chev" style="margin-left:6px">✎</span></div>`}).join('')}</div>`:''}`}).join('')}<p class="lbl" style="margin:6px 0 0">Нажмите на операцию, чтобы поменять категорию или сумму. Кнопка «→ в нужды / в желания» переносит всю категорию — так будет считаться и дальше.</p></div>`}
+const isOwn=c=>(S.settings.ownCats||[]).includes(c)||/владельц/i.test(c);
+function ownForm(){const L=S.settings.exp.filter(c=>![JAR_IN,'Кредиты','Другое','Налоги и взносы'].includes(c));F={own:[...(S.settings.ownCats||[])]};
+  open(`<h3><span>Зарплата владельцев</span><button class="x" aria-label="Закрыть">×</button></h3><p class="lbl" style="margin:0 0 10px">Отметьте категории, которые считаются зарплатой владельцев (партнёров). Они попадут в «Зарплату владельцев» в анализе и встанут первыми в списке категорий.</p>
+   <div class="chips">${L.map(c=>`<button data-own="${esc(c)}" class="${isOwn(c)?'on':''}">${catEm(c)} ${esc(c)}</button>`).join('')}</div><div class="acts" style="margin-top:12px"><button class="btn primary" id="ownOk">Сохранить</button></div>`)}
+function ownSave(){const st=S.settings;st.ownCats=F.own.filter(c=>st.exp.includes(c));const f=st.exp.filter(c=>isOwn(c));st.exp=[...f,...st.exp.filter(c=>!f.includes(c))];saveSettings();close();render()}
 function pfCard(){const ym=S.cur,T=txOf(ym),inc=incOf(ym),ex=T.filter(t=>t.t==='e'),sum=f=>ex.filter(f).reduce((s,t)=>s+t.a,0);
-  const own=sum(t=>/владельц/i.test(t.c)),tax=sum(t=>t.c==='Налоги и взносы'),prof=sum(t=>t.c===JAR_IN),opx=sum(t=>!/владельц/i.test(t.c)&&t.c!=='Налоги и взносы'&&t.c!==JAR_IN);
-  const P=[['💰 Прибыль (отложено)',prof,5,1],['👤 Зарплата владельца',own,50,0],['🧾 Налоги и взносы',tax,15,1],['🏢 Расходы бизнеса',opx,30,0]];
+  const own=sum(t=>isOwn(t.c)),tax=sum(t=>t.c==='Налоги и взносы'),prof=sum(t=>t.c===JAR_IN),opx=sum(t=>!isOwn(t.c)&&t.c!=='Налоги и взносы'&&t.c!==JAR_IN);
+  const ownL=[...new Set(ex.filter(t=>isOwn(t.c)).map(t=>t.c))],ownD=ownL.length>1?ownL.map(c=>`${esc(c.replace(/^Зарплата\s+/i,''))} ${fmt(sum(t=>t.c===c))}`).join(' · '):'';
+  const P=[['💰 Прибыль (отложено)',prof,5,1],['👤 Зарплата владельцев',own,50,0],['🧾 Налоги и взносы',tax,15,1],['🏢 Расходы бизнеса',opx,30,0]];
   const body=inc?`<p class="lbl" style="margin:0 0 6px">Пришло за ${MN[mOf(ym)-1].toLowerCase()}: <b style="color:var(--ink)">${fmt(inc)}</b></p>`+P.map(([n,f,pc,min],i)=>{const plan=inc*pc/100,d=f-plan,bad=min?d<0:d>0;
-    return`<div class="vrow"><div class="vl"><span>${n} · ${pc}%</span><b>${fmt(f)}</b></div><div class="vtr mk"><i style="width:${Math.max(2,Math.min(100,f/inc*100/ (pc*2)*100))}%;background:${VC[i]}"></i><u style="left:50%"><em>${pc}%</em></u></div><p class="lbl" style="margin:2px 0 8px;color:${bad?'#e8590c':'var(--good)'}">${min?(d<0?'не хватает до нормы '+fmt(-d):'норма выполнена'):(d>0?'больше нормы на '+fmt(d):'в пределах нормы, остаток '+fmt(-d))} · по правилу ${fmt(plan)}</p></div>`}).join(''):vNote('За этот месяц поступлений нет — распределение считается от оплат клиентов.');
+    return`<div class="vrow"><div class="vl"><span>${n} · ${pc}%</span><b>${fmt(f)}</b></div><div class="vtr mk"><i style="width:${Math.max(2,Math.min(100,f/inc*100/ (pc*2)*100))}%;background:${VC[i]}"></i><u style="left:50%"><em>${pc}%</em></u></div>${i===1&&ownD?`<p class="lbl" style="margin:2px 0 0">${ownD}</p>`:''}<p class="lbl" style="margin:2px 0 8px;color:${bad?'#e8590c':'var(--good)'}">${min?(d<0?'не хватает до нормы '+fmt(-d):'норма выполнена'):(d>0?'больше нормы на '+fmt(d):'в пределах нормы, остаток '+fmt(-d))} · по правилу ${fmt(plan)}</p></div>`}).join(''):vNote('За этот месяц поступлений нет — распределение считается от оплат клиентов.');
   return`<div class="card"><h2 style="margin:0 0 10px">Как распределены деньги бизнеса</h2><p class="lbl" style="margin:0 0 10px">Метод «Сначала прибыль»: 5% прибыль, 50% зарплата владельца, 15% налоги, 30% расходы.</p>${body}
-   <p class="lbl" style="margin:4px 0 0">Прибыль — это расходы в категории «Накопления». Свою зарплату записывайте категорией «Зарплата владельца».</p><button class="btn sm" data-tipsg="bpf" style="margin-top:10px">Как это работает →</button></div>`}
+   <p class="lbl" style="margin:4px 0 0">Прибыль — это расходы в категории «Накопления». Зарплата владельцев: ${esc(S.settings.exp.filter(isOwn).join(', ')||'не выбрана')}.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="ownBtn">👤 Кто владельцы</button><button class="btn sm" data-tipsg="bpf">Как это работает →</button></div></div>`}
 function methCard(){if(PROF!=='main'&&(profCur()||{}).kind!=='family')return pfCard();const m=S.mth||LS('fin-mth')||'503',ym=S.cur;let body;
   if(m==='503'){const r=r503(ym);body=r?viz('my503','',ym,1):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
   else{const r=rJars(ym);body=r?jarsHtml(r,1):vNote('За этот месяц доходов нет — распределение считается от дохода.')}
@@ -1271,6 +1277,7 @@ $('#view').addEventListener('click',e=>{
   const te=e.target.closest('[data-taxed]');if(te){taxEdit(te.dataset.taxed);return}
   const tc=e.target.closest('[data-tc]');if(tc){const[a,b]=tc.dataset.tc.split('|');taxForm(a,+b);return}
   const pb=e.target.closest('[data-paybill]');if(pb){payBill(pb.dataset.paybill);return}
+  if(e.target.closest('#ownBtn')){ownForm();return}
   const bcl=e.target.closest('[data-bc]');if(bcl){const[a,b]=bcl.dataset.bc.split('|');billCellTap(a,b);return}
   const pgh=e.target.closest('[data-pg]');if(pgh){pgToggle(pgh.dataset.pg);return}
   const ab=e.target.closest('[data-addbill]');if(ab){billForm(null,ab.dataset.addbill);return}
@@ -1289,6 +1296,8 @@ $('#view').addEventListener('input',e=>{
   if(e.target.id==='extra'){clearTimeout(exT);exT=setTimeout(()=>{S.settings.extra=Math.max(0,Math.round(num(e.target.value)));saveSettings();render();const el=$('#extra');el.focus();el.setSelectionRange(el.value.length,el.value.length)},700)}
 });
 sh.addEventListener('click',e=>{
+  const own=e.target.closest('[data-own]');if(own){const c=own.dataset.own,i=F.own.indexOf(c);if(i<0)F.own.push(c);else F.own.splice(i,1);own.classList.toggle('on',i<0);return}
+  if(e.target.closest('#ownOk')){ownSave();return}
   const prf=e.target.closest('[data-prof]');if(prf){profSwitch(prf.dataset.prof);return}
   const pfe=e.target.closest('[data-profed]');if(pfe){profEdit(pfe.dataset.profed);return}
   const pkk=e.target.closest('[data-pk]');if(pkk){F.pf.kind=pkk.dataset.pk;sh.querySelectorAll('[data-pk]').forEach(b=>b.classList.toggle('on',b===pkk));if(pkk.dataset.pk==='family'&&F.pf.ic==='⚖️'){F.pf.ic='👨‍👩‍👧';sh.querySelectorAll('[data-pi]').forEach(b=>b.classList.toggle('on',b.dataset.pi===F.pf.ic))}return}
@@ -1360,7 +1369,7 @@ sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'
 const CLIENT_ID='736987538080-7iuud5dnv74ik19npoqri28ahl1pl8l9.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
 const REDIRECT=location.origin+location.pathname;
-const FOLDER='Мои финансы',MAIN=PROF==='main'?'finansy-data.json':'finansy-data@'+PROF+'.json',INBOXRE=PROF==='main'?/^(inbox|setup)(?!@)/i:new RegExp('^inbox@'+PROF.replace(/[^\w-]/g,'')+'[-_.]','i'),API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
+const FOLDER='Мои финансы',MAIN=PROF==='main'?'finansy-data.json':'finansy-data@'+PROF+'.json',INBOXRE=PROF==='main'?/^(inbox|setup)(?!@)/i:new RegExp('^(inbox|setup)@'+PROF.replace(/[^\w-]/g,'')+'[-_.]','i'),API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 let tok=null,authErr='',syncing=false,again=false,dirtyT=null;
 const gOn=()=>CLIENT_ID.includes('.apps.googleusercontent.com');
@@ -1404,7 +1413,7 @@ function applyInbox(items){
       if(t.t!=='x')addCat(t.c,t.t==='i'?'inc':'exp');
       if(t.t==='x'&&it.to){const ta=findBy(accs(),it.to);if(ta)t.to=ta.id}
       if(it.loan){const l=findBy(S.loans,it.loan);if(l){t.loan=l.id;t.p=num(it.p);if(t.p){l.balance=Math.max(0,l.balance-t.p);l.u=now}}}
-      if(it.bill){const b=findBy(S.bills,it.bill);if(b)t.bill=b.id}
+      if(it.bill){const b=findBy(S.bills,it.bill);if(b){t.bill=b.id;if(/^\d{4}-\d\d$/.test(String(it.bym||'')))t.bym=it.bym}}
       if(it.acc){const ac=findBy(accs(),it.acc);if(ac)t.acc=ac.id}
       (S.months[ymOf(t.d)]||(S.months[ymOf(t.d)]=[])).push(t);n++}
     else if(it.type==='loan'||it.type==='bill'){const L=it.type==='loan'?S.loans:S.bills;const ex=findBy(L,it.id||it.name);
@@ -1413,6 +1422,8 @@ function applyInbox(items){
     else if((it.type==='account'||it.type==='cash')&&it.a!=null){const L=accs(),id=String(it.id||'kaspi'),ex=L.find(x=>x.id===id||x.name.toLowerCase()===String(it.name||'').toLowerCase()),at=+new Date(it.at||now);
       if(ex){ex.a=num(it.a);ex.at=at;if(it.name)ex.name=String(it.name)}else L.push({id,name:String(it.name||'Kaspi'),a:num(it.a),at});S.settings.accounts=L;delete S.settings.cash;S.settings.u=now;n++}
     else if(it.type==='del'&&it.id){S.del[it.id]=now;n++}
+    else if(it.type==='cfg'){const st=S.settings;if(Array.isArray(it.own))st.ownCats=it.own.filter(c=>st.exp.includes(c));if(Array.isArray(it.expFirst)){const f=it.expFirst.filter(c=>st.exp.includes(c));st.exp=[...f,...st.exp.filter(c=>!f.includes(c))]}if(it.catIcons&&typeof it.catIcons==='object')st.catIcons={...(st.catIcons||{}),...it.catIcons};saveSettings();n++}
+    else if(it.type==='acc'&&it.id&&it.a!=null){const ac=findBy(accs(),it.id);if(ac){ac.a=Math.round(num(it.a)*100)/100;ac.at=Date.now()+2000;S.settings.accounts=accs();saveSettings();n++}}
     else if(it.type==='profile'&&it.id&&it.name&&PROF==='main'){const L=profList();if(!L.find(x=>x.id===it.id)){L.push({id:String(it.id).replace(/[^\w-]/g,'').slice(0,24),name:String(it.name).slice(0,40),ic:String(it.ic||'🏢'),kind:PKINDS[it.kind]?it.kind:'firm'});profSave(L);n++}}}
   return n;
 }
@@ -1589,6 +1600,7 @@ function smPick(list,k){const L=S.settings[k];return list.map(catAlias).find(c=>
 function smCat(words,ty){const k=ty==='i'?'inc':'exp',L=S.settings[k],learn=S.settings.learn||{};
   for(const w of words)if(learn[w]&&L.includes(learn[w]))return learn[w];
   const H=smHist();let best=null,bs=0;for(const w of words){const m=H[w];if(!m)continue;for(const c in m)if(L.includes(c)&&m[c]>bs){bs=m[c];best=c}}if(best&&bs>=1)return best;
+  for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.length>1&&cs.every(s=>words.some(w=>w.startsWith(s))))return c}
   const T=words.join(' ');for(const [st,cats] of (ty==='i'?KWI:(PROF!=='main'?[...KWB,...KW]:KW)))if(st.some(s=>words.some(w=>w.startsWith(s))||(s.includes(' ')&&T.includes(s)))){const c=smPick(cats,k);if(c)return c}
   for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.some(s=>words.some(w=>w.startsWith(s))))return c}
   return null}

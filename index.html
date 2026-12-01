@@ -138,14 +138,16 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .empty{color:var(--mute);padding:6px 0;margin:0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs div{display:flex;width:100%;max-width:560px}
-.tabs button{flex:1;height:58px;border:0;background:none;font-size:12.5px;padding:0 2px;color:var(--mute);cursor:pointer;font-weight:600}
+.tabs button{flex:1;height:58px;border:0;background:none;font-size:11.5px;padding:0 1px;letter-spacing:-.01em;color:var(--mute);cursor:pointer;font-weight:600}
+.tabs button.tabprof{flex:0 0 46px;font-size:25px;line-height:1;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.eyeb{width:36px;height:36px;margin:0 -6px 0 4px;border:0;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;padding:0;flex:0 0 auto}.eyeb.on{color:var(--ink)}
 .tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
 .fabs{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(74px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:6}
 .fab{width:62px;height:62px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:34px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .fb{display:flex;flex-direction:column;align-items:center;gap:3px}
 .fcirc{width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;padding:0}
 .fcirc.on{background:var(--soft)}.tipc{background:#fff6d6;border-color:#f0c05a}
-.fb small{font-size:10.5px;font-weight:600;color:var(--ink);background:var(--panel);padding:1px 7px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12);white-space:nowrap}
+.fb small{display:none;font-size:10.5px;font-weight:600;color:var(--ink);background:var(--panel);padding:1px 7px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12);white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.tipc svg{animation:glow 2.4s ease-in-out infinite}}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:flex-end;justify-content:center}
 .ov.open{display:flex}
@@ -213,6 +215,7 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
   <button data-tab="debts">Долги</button>
   <button data-tab="pays">Платежи</button>
   <button data-tab="plan">План</button>
+  <button class="tabprof" id="tabProf" aria-label="Переключить профиль: нажмите дважды">👤</button>
 </div></nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div><div class="fb hb2"><button id="hideBtn2" class="fcirc" aria-label="Скрыть цифры"></button><small id="hideLbl2"></small></div><button class="x xb" aria-label="Закрыть">×</button></div>
 
@@ -362,13 +365,16 @@ function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filt
 function cashCard(){
   const L=accs();
   if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
-  const tot=L.reduce((s,a)=>s+accBal(a),0),J=jarList(),C=L.filter(a=>!isJar(a));
-  const row=a=>{const v=accBal(a);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>сверено ${new Date(a.at).toLocaleDateString('ru-RU')} · нажмите, чтобы сверить</small></div><span class="amt ${v<0?'neg':''}">${fmt(v)}</span></div>`};
-  const jrow=j=>{const a=j.a;if(a.pct>0&&!j.items.length)return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">🫙 ${esc(a.name)}<small>${a.pct}% с каждого поступления</small></div><span class="amt ${j.bal<0?'neg':''}">${fmt(j.bal)}</span></div>`;const ok=j.need<1,pc=j.target?Math.max(3,Math.min(100,j.bal/j.target*100)):100;return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 ${esc(a.name)}<small>${j.target?`к ${dmy(j.due)} нужно ${fmt(j.target)} · ${ok?'✓ хватает':'не хватает '+fmt(j.need)}`:'ближайших платежей нет'}</small></div><span class="amt ${j.bal<0?'neg':''}">${fmt(j.bal)}</span><div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${ok?'var(--good)':'#e8590c'}"></i></div></div>`};
-  return`<div class="card"><p class="lbl">Деньги сейчас, всего</p><div class="hero ${tot<0?'neg':''}">${fmt(tot)}</div>
+  const J=jarList(),C=L.filter(a=>!isJar(a));
+  const row=a=>{const v=accBal(a),h=accHid(a.id);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>сверено ${new Date(a.at).toLocaleDateString('ru-RU')} · нажмите, чтобы сверить</small></div><span class="amt ${v<0&&!h?'neg':''}">${h?'•••• ₸':fmt(v)}</span>${eyeB(a.id)}</div>`};
+  const jrow=j=>{const a=j.a,h=accHid(a.id),am=`<span class="amt ${j.bal<0&&!h?'neg':''}">${h?'•••• ₸':fmt(j.bal)}</span>${eyeB(a.id)}`;if(a.pct>0&&!j.items.length)return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">🫙 ${esc(a.name)}<small>${a.pct}% с каждого поступления</small></div>${am}</div>`;const ok=j.need<1,pc=j.target?Math.max(3,Math.min(100,j.bal/j.target*100)):100;return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 ${esc(a.name)}<small>${j.target?(h?`к ${dmy(j.due)} · ${ok?'✓ хватает':'пока не хватает'}`:`к ${dmy(j.due)} нужно ${fmt(j.target)} · ${ok?'✓ хватает':'не хватает '+fmt(j.need)}`):'ближайших платежей нет'}</small></div>${am}<div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${ok?'var(--good)':'#e8590c'}"></i></div></div>`};
+  return`<div class="card"><p class="lbl" style="margin:0">Счета</p>
    ${C.map(row).join('')}${J.length?`<p class="lbl" style="margin:12px 0 0">Кувшины</p>${J.map(jrow).join('')}`:''}
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Счёт или кувшин</button></div></div>`;
 }
+const accHid=id=>(S.settings.hideAcc||[]).includes(id);
+const EYE=h=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${h?'<path d="M4 4l16 16"/>':''}</svg>`;
+const eyeB=id=>{const h=accHid(id);return`<button class="eyeb ${h?'on':''}" data-acchide="${esc(id)}" aria-label="${h?'Показать сумму':'Скрыть сумму'}">${EYE(h)}</button>`};
 const isJar=a=>!!(a&&((a.links&&a.links.length)||a.pct>0));
 const dmy=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7):'';
 const jarFor=id=>id?(accs().find(a=>(a.links||[]).includes(id))||{}).id||'':'';
@@ -556,7 +562,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=53;
+const APPV=54;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1277,7 +1283,8 @@ $('#fab').addEventListener('click',()=>txForm());
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);
 $('#hT').addEventListener('click',e=>{if(e.target.closest('#profBtn'))profForm()});
-function paintHdr(){const p=profCur(),h=$('#hT');if(!h)return;h.innerHTML=`<button class="profb ${PROF==='main'?'':'biz'}" id="profBtn" aria-label="Сменить профиль"><span class="pi">${p.ic||'👤'}</span><span class="pn">${esc(p.name)}</span><span class="pc">⌄</span></button>`;document.title=PROF==='main'?'Мои финансы':p.name+' — Мои финансы'}
+{let last=0,tm=null;$('#tabProf').addEventListener('click',e=>{e.preventDefault();const now=Date.now();if(now-last<400){clearTimeout(tm);last=0;const L=profList();if(L.length<2){profForm();return}const i=L.findIndex(x=>x.id===PROF),nx=L[(i+1)%L.length];const b=$('#tabProf');b.textContent=nx.ic||'👤';toast('Переключаю: '+nx.name);profSwitch(nx.id);return}last=now;tm=setTimeout(()=>{last=0;toast('Нажмите дважды, чтобы переключить профиль','Все профили',profForm)},420)})}
+function paintHdr(){const p=profCur(),h=$('#hT'),tp=$('#tabProf');if(tp)tp.textContent=p.ic||'👤';if(!h)return;h.innerHTML=`<button class="profb ${PROF==='main'?'':'biz'}" id="profBtn" aria-label="Сменить профиль"><span class="pi">${p.ic||'👤'}</span><span class="pn">${esc(p.name)}</span><span class="pc">⌄</span></button>`;document.title=PROF==='main'?'Мои финансы':p.name+' — Мои финансы'}
 const PICONS=['⚖️','🏢','💼','🧾','🏪','🤝','❤️','👨‍👩‍👧','🏠','🚗','🎓','🌱','📊','⭐'];
 function profForm(){const L=profList();F={pf:{kind:'firm',ic:'⚖️'}};
   open(`<h3><span>Профили</span><button class="x" aria-label="Закрыть">×</button></h3>
@@ -1330,6 +1337,7 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('#addLoan')){loanForm();return}
   const jr=e.target.closest('[data-jar]');if(jr){const out=jr.dataset.jar==='out';if(out&&!S.settings.inc.includes(JAR_OUT)){addCat(JAR_OUT,'inc');saveSettings()}txForm({t:out?'i':'e',c:out?JAR_OUT:JAR_IN});return}
   if(e.target.closest('[data-jargoal]')){jarGoalForm();return}
+  const eh=e.target.closest('[data-acchide]');if(eh){const st=S.settings,id=eh.dataset.acchide,L=st.hideAcc||[];st.hideAcc=L.includes(id)?L.filter(x=>x!==id):[...L,id];saveSettings();render();return}
   const ac=e.target.closest('[data-acc]');if(ac){accForm(ac.dataset.acc);return}
   if(e.target.closest('[data-accnew]')){accForm();return}
   if(e.target.closest('[data-split]')){splitForm();return}

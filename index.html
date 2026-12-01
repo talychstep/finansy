@@ -156,13 +156,15 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
 .sheet h3 .x{display:none}
 .hb2{position:fixed;left:calc(50% - 63px);bottom:calc(10px + env(safe-area-inset-bottom));z-index:12}.hb2 .fcirc{width:56px;height:56px}
-.hwrap{min-height:calc(100svh - 290px);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:6px}
-.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;padding:6px 2px 4px}
+.hwrap{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:4px}
+.hcell{border-radius:17px}.hgrid.edit .hcell{border:2px dashed var(--line);margin:4px 10px 30px}.hgrid .hot{background:var(--soft);border-radius:17px}.hgrid.edit .hcell.hot{border-color:var(--acc)}
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0 8px;padding:0 2px}
 .hic{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .hic .hi{width:64px;height:64px;border-radius:17px;display:grid;place-items:center;font-size:32px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .hic .hl{font-size:12.5px;font-weight:600;line-height:1.15;text-align:center}
 .hgrid.edit .hic{touch-action:none;animation:wig .28s ease-in-out infinite alternate}.hgrid.edit .hic:nth-child(2n){animation-delay:-.14s}
-.hic.drag{animation:none!important;opacity:.85;z-index:9;position:relative}
+.hic.drag{animation:none!important;opacity:.9;z-index:9;position:relative}
+.hic{align-self:start}
 @keyframes wig{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 .vback{display:flex;align-items:center;gap:6px;margin:0 0 10px}.vback button{border:0;background:none;color:var(--acc);font-size:16px;font-weight:600;padding:6px 6px 6px 0;cursor:pointer}.vback b{font-size:20px}
 .x.xb{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:12;display:grid;place-items:center;padding:0 0 3px}
@@ -465,14 +467,26 @@ const HT={accs:['💳','Счета','#dbeafe'],jars:['🫙','Кувшины','#e
 const VT={accs:'Счета',jars:'Кувшины',mon:'Доходы и расходы',must:'Обязательные платежи',where:'Куда ушли деньги',debt:'Общий долг',ops:'Операции',ana:'Анализ',debts:'Долги',pays:'Платежи',plan:'План'};
 function homeOrder(){const o=(S.settings.homeOrder||[]).filter(k=>HT[k]);Object.keys(HT).forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 let HEDIT=false;
-function grid(){return bkBanner()+`<div class="hwrap"><div class="hgrid ${HEDIT?'edit':''}" id="hgrid">${homeOrder().map(k=>`<button class="hic" data-hk="${k}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`).join('')}</div><button class="btn primary" id="hdone" data-hdone style="width:100%;margin-top:16px" ${HEDIT?'':'hidden'}>Готово</button><p class="lbl" id="hhint" style="text-align:center;margin:12px 0 0" ${HEDIT?'hidden':''}>Подержите иконку и перетащите</p></div>`}
+const HROWH=100;
+function hgRows(){return Math.max(3,Math.min(9,Math.floor((innerHeight-(HEDIT?330:290))/HROWH)))}
+function hLayout(){const R=hgRows(),K=homeOrder(),P=S.settings.homePos||{},used=new Set(),pos={};
+  K.forEach(k=>{const v=P[k];if(Array.isArray(v)&&v[0]<R&&v[1]<4){const id=v[0]+'_'+v[1];if(!used.has(id)){used.add(id);pos[k]=v}}});
+  const free=[];for(let r=0;r<R;r++)for(let c=0;c<4;c++)if(!used.has(r+'_'+c))free.push([r,c]);
+  const need=K.filter(k=>!pos[k]),rows=Math.ceil(K.length/4);free.sort((a,b)=>(a[0]<rows)===(b[0]<rows)?(b[0]-a[0])||(a[1]-b[1]):(a[0]<rows?-1:1));
+  need.forEach(k=>{const f=free.shift();if(f)pos[k]=f});return{R,pos}}
+function grid(){const{R,pos}=hLayout(),cells=[];for(let rb=0;rb<R;rb++)for(let c=0;c<4;c++)cells.push([rb,c]);
+  const at=(rb,c)=>Object.keys(pos).find(k=>pos[k][0]===rb&&pos[k][1]===c);
+  return bkBanner()+`<div class="hwrap">${HEDIT?'<button class="btn primary" id="hdone" data-hdone style="width:100%;margin-bottom:10px">Готово</button>':''}<div class="hgrid ${HEDIT?'edit':''}" id="hgrid" style="grid-template-rows:repeat(${R},${HROWH}px)">${cells.map(([rb,c])=>{const k=at(rb,c),st=`grid-row:${R-rb};grid-column:${c+1}`;return k?`<button class="hic" data-hk="${k}" style="${st}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`:`<div class="hcell" style="${st}"></div>`}).join('')}</div>${HEDIT?'':'<p class="lbl" id="hhint" style="text-align:center;margin:4px 0 0">Подержите иконку и перетащите в любое место</p>'}</div>`}
 const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
-{let tm=null,sx=0,sy=0,drag=null,sup=false,pend=null;
- const hEnter=()=>{HEDIT=true;const g=$('#hgrid');if(g)g.classList.add('edit');const d=$('#hdone');if(d)d.hidden=false;const h=$('#hhint');if(h)h.hidden=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}};
- const dStart=(ic,x,y)=>{drag=ic;sx=x;sy=y;ic.classList.add('drag')};
- const dMove=(x,y)=>{drag.style.transform=`translate(${x-sx}px,${y-sy}px) scale(1.1)`;drag.style.visibility='hidden';const el=document.elementFromPoint(x,y);drag.style.visibility='';const t=el&&el.closest('.hic');
-   if(t&&t!==drag&&t.parentNode===drag.parentNode){const L=[...drag.parentNode.children],a=L.indexOf(drag),b=L.indexOf(t);const r0=drag.getBoundingClientRect();if(a<b)t.after(drag);else t.before(drag);const r1=drag.getBoundingClientRect();sx+=r1.left-r0.left;sy+=r1.top-r0.top;drag.style.transform=`translate(${x-sx}px,${y-sy}px) scale(1.1)`}};
- const dEnd=()=>{if(!drag)return;drag.classList.remove('drag');drag.style.transform='';const g=$('#hgrid');if(g){S.settings.homeOrder=[...g.children].map(x=>x.dataset.hk);saveSettings()}drag=null;sup=true;setTimeout(()=>sup=false,400)};
+{let tm=null,sx=0,sy=0,drag=null,sup=false,pend=null,lx=0,ly=0,hl=null;
+ const cellAt=(x,y)=>{const g=$('#hgrid');if(!g)return null;const r=g.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top-30||y>r.bottom+30)return null;const R=hRowsCur(),c=Math.max(0,Math.min(3,Math.floor((x-r.left)/(r.width/4)))),row=Math.max(0,Math.min(R-1,Math.floor((y-r.top)/(r.height/R))));return[R-1-row,c]};
+ const hRowsCur=()=>{const g=$('#hgrid');return g?(g.style.gridTemplateRows.match(/repeat\((\d+)/)||[0,3])[1]*1:3};
+ const mark=(x,y)=>{const t=cellAt(x,y),g=$('#hgrid');if(hl){hl.classList.remove('hot');hl=null}if(!t||!g)return;const R=hRowsCur();const el=[...g.children].find(e=>e!==drag&&e.style.gridRow==String(R-t[0])&&e.style.gridColumn.split(' ')[0]==String(t[1]+1));if(el){el.classList.add('hot');hl=el}};
+ const hEnter=()=>{HEDIT=true;const g=$('#hgrid');if(g)g.classList.add('edit');const h=$('#hhint');if(h)h.hidden=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}};
+ const dStart=(ic,x,y)=>{drag=ic;sx=lx=x;sy=ly=y;ic.classList.add('drag')};
+ const dMove=(x,y)=>{lx=x;ly=y;drag.style.transform=`translate(${x-sx}px,${y-sy}px) scale(1.12)`;mark(x,y)};
+ const dEnd=()=>{if(!drag)return;const k=drag.dataset.hk,t=cellAt(lx,ly);if(hl){hl.classList.remove('hot');hl=null}drag.classList.remove('drag');drag.style.transform='';drag=null;sup=true;setTimeout(()=>sup=false,400);
+   if(t){const{pos}=hLayout(),cur=pos[k],o=Object.keys(pos).find(q=>q!==k&&pos[q][0]===t[0]&&pos[q][1]===t[1]);if(o)pos[o]=cur;pos[k]=t;S.settings.homePos=pos;saveSettings()}render()};
  const begin=(ic,x,y)=>{if(HEDIT){dStart(ic,x,y);return}pend={ic,x,y};tm=setTimeout(()=>{tm=null;hEnter();dStart(pend.ic,pend.x,pend.y);pend=null},450)};
  const moveCheck=(x,y)=>{if(tm&&pend&&(Math.abs(x-pend.x)>10||Math.abs(y-pend.y)>10)){clearTimeout(tm);tm=null;pend=null}};
  const finish=()=>{if(tm){clearTimeout(tm);tm=null;pend=null}dEnd()};
@@ -482,6 +496,7 @@ const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
  document.addEventListener('mousedown',e=>{const ic=e.target.closest('.hic');if(!ic||S.tab!=='grid'||e.button)return;begin(ic,e.clientX,e.clientY)});
  document.addEventListener('mousemove',e=>{moveCheck(e.clientX,e.clientY);if(drag){e.preventDefault();dMove(e.clientX,e.clientY)}});
  document.addEventListener('mouseup',finish);
+ addEventListener('resize',()=>{if(S.tab==='grid'&&!drag)render()});
  document.addEventListener('contextmenu',e=>{if(e.target.closest('.hic'))e.preventDefault()});
  document.addEventListener('click',e=>{const ic=e.target.closest('.hic');if(ic&&S.tab==='grid'){e.preventDefault();e.stopPropagation();if(sup||HEDIT)return;S.tab=ic.dataset.hk;render();scrollTo(0,0);return}
    if(e.target.closest('[data-hdone]')){HEDIT=false;render();return}
@@ -600,7 +615,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=58;
+const APPV=59;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

@@ -156,6 +156,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
 .sheet h3 .x{display:none}
 .hb2{position:fixed;left:calc(50% - 63px);bottom:calc(10px + env(safe-area-inset-bottom));z-index:12}.hb2 .fcirc{width:56px;height:56px}
+.hwrap{min-height:calc(100svh - 290px);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:6px}
 .hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;padding:6px 2px 4px}
 .hic{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .hic .hi{width:64px;height:64px;border-radius:17px;display:grid;place-items:center;font-size:32px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
@@ -464,20 +465,25 @@ const HT={accs:['💳','Счета','#dbeafe'],jars:['🫙','Кувшины','#e
 const VT={accs:'Счета',jars:'Кувшины',mon:'Доходы и расходы',must:'Обязательные платежи',where:'Куда ушли деньги',debt:'Общий долг',ops:'Операции',ana:'Анализ',debts:'Долги',pays:'Платежи',plan:'План'};
 function homeOrder(){const o=(S.settings.homeOrder||[]).filter(k=>HT[k]);Object.keys(HT).forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 let HEDIT=false;
-function grid(){return bkBanner()+`<div class="card"><div class="hgrid ${HEDIT?'edit':''}" id="hgrid">${homeOrder().map(k=>`<button class="hic" data-hk="${k}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`).join('')}</div>${HEDIT?'<button class="btn primary" data-hdone style="width:100%;margin-top:16px">Готово</button>':'<p class="lbl" style="text-align:center;margin:14px 0 0">Подержите иконку, чтобы передвинуть</p>'}</div>`}
+function grid(){return bkBanner()+`<div class="hwrap"><div class="hgrid ${HEDIT?'edit':''}" id="hgrid">${homeOrder().map(k=>`<button class="hic" data-hk="${k}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`).join('')}</div><button class="btn primary" id="hdone" data-hdone style="width:100%;margin-top:16px" ${HEDIT?'':'hidden'}>Готово</button><p class="lbl" id="hhint" style="text-align:center;margin:12px 0 0" ${HEDIT?'hidden':''}>Подержите иконку и перетащите</p></div>`}
 const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
-{let tm=null,sx=0,sy=0,drag=null,sup=false;
- document.addEventListener('pointerdown',e=>{const ic=e.target.closest('.hic');if(!ic||S.tab!=='grid')return;sx=e.clientX;sy=e.clientY;
-   if(HEDIT){drag=ic;ic.classList.add('drag');try{ic.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
-   tm=setTimeout(()=>{tm=null;sup=true;HEDIT=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}render()},480)});
- document.addEventListener('pointermove',e=>{if(tm&&(Math.abs(e.clientX-sx)>9||Math.abs(e.clientY-sy)>9)){clearTimeout(tm);tm=null}
-   if(!drag)return;e.preventDefault();drag.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px) scale(1.08)`;
-   drag.style.visibility='hidden';const el=document.elementFromPoint(e.clientX,e.clientY);drag.style.visibility='';const t=el&&el.closest('.hic');
-   if(t&&t!==drag){const g=$('#hgrid'),L=[...g.children],a=L.indexOf(drag),b=L.indexOf(t);const r0=drag.getBoundingClientRect();if(a<b)t.after(drag);else t.before(drag);const r1=drag.getBoundingClientRect();sx+=r1.left-r0.left;sy+=r1.top-r0.top;drag.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px) scale(1.08)`}},{passive:false});
- const up=()=>{if(tm){clearTimeout(tm);tm=null}if(!drag)return;drag.classList.remove('drag');drag.style.transform='';S.settings.homeOrder=[...$('#hgrid').children].map(x=>x.dataset.hk);saveSettings();drag=null};
- document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+{let tm=null,sx=0,sy=0,drag=null,sup=false,pend=null;
+ const hEnter=()=>{HEDIT=true;const g=$('#hgrid');if(g)g.classList.add('edit');const d=$('#hdone');if(d)d.hidden=false;const h=$('#hhint');if(h)h.hidden=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}};
+ const dStart=(ic,x,y)=>{drag=ic;sx=x;sy=y;ic.classList.add('drag')};
+ const dMove=(x,y)=>{drag.style.transform=`translate(${x-sx}px,${y-sy}px) scale(1.1)`;drag.style.visibility='hidden';const el=document.elementFromPoint(x,y);drag.style.visibility='';const t=el&&el.closest('.hic');
+   if(t&&t!==drag&&t.parentNode===drag.parentNode){const L=[...drag.parentNode.children],a=L.indexOf(drag),b=L.indexOf(t);const r0=drag.getBoundingClientRect();if(a<b)t.after(drag);else t.before(drag);const r1=drag.getBoundingClientRect();sx+=r1.left-r0.left;sy+=r1.top-r0.top;drag.style.transform=`translate(${x-sx}px,${y-sy}px) scale(1.1)`}};
+ const dEnd=()=>{if(!drag)return;drag.classList.remove('drag');drag.style.transform='';const g=$('#hgrid');if(g){S.settings.homeOrder=[...g.children].map(x=>x.dataset.hk);saveSettings()}drag=null;sup=true;setTimeout(()=>sup=false,400)};
+ const begin=(ic,x,y)=>{if(HEDIT){dStart(ic,x,y);return}pend={ic,x,y};tm=setTimeout(()=>{tm=null;hEnter();dStart(pend.ic,pend.x,pend.y);pend=null},450)};
+ const moveCheck=(x,y)=>{if(tm&&pend&&(Math.abs(x-pend.x)>10||Math.abs(y-pend.y)>10)){clearTimeout(tm);tm=null;pend=null}};
+ const finish=()=>{if(tm){clearTimeout(tm);tm=null;pend=null}dEnd()};
+ document.addEventListener('touchstart',e=>{const ic=e.target.closest('.hic');if(!ic||S.tab!=='grid'||e.touches.length>1)return;const t=e.touches[0];begin(ic,t.clientX,t.clientY)},{passive:true});
+ document.addEventListener('touchmove',e=>{const t=e.touches[0];moveCheck(t.clientX,t.clientY);if(drag){e.preventDefault();dMove(t.clientX,t.clientY)}},{passive:false});
+ document.addEventListener('touchend',finish);document.addEventListener('touchcancel',finish);
+ document.addEventListener('mousedown',e=>{const ic=e.target.closest('.hic');if(!ic||S.tab!=='grid'||e.button)return;begin(ic,e.clientX,e.clientY)});
+ document.addEventListener('mousemove',e=>{moveCheck(e.clientX,e.clientY);if(drag){e.preventDefault();dMove(e.clientX,e.clientY)}});
+ document.addEventListener('mouseup',finish);
  document.addEventListener('contextmenu',e=>{if(e.target.closest('.hic'))e.preventDefault()});
- document.addEventListener('click',e=>{const ic=e.target.closest('.hic');if(ic&&S.tab==='grid'){e.preventDefault();e.stopPropagation();if(sup){sup=false;return}if(HEDIT)return;S.tab=ic.dataset.hk;render();scrollTo(0,0);return}
+ document.addEventListener('click',e=>{const ic=e.target.closest('.hic');if(ic&&S.tab==='grid'){e.preventDefault();e.stopPropagation();if(sup||HEDIT)return;S.tab=ic.dataset.hk;render();scrollTo(0,0);return}
    if(e.target.closest('[data-hdone]')){HEDIT=false;render();return}
    const g=e.target.closest('[data-go]');if(g){e.preventDefault();e.stopPropagation();HEDIT=false;S.tab=g.dataset.go;render();scrollTo(0,0)}},true)}
 function homeParts(){
@@ -594,7 +600,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=56;
+const APPV=57;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1303,7 +1309,7 @@ $('#fab').addEventListener('click',()=>txForm());
  const setX=(x,anim)=>{const v=V(),t=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';v.style.transition=t;v.style.transform=x?`translate3d(${x}px,0,0)`:'';
    if(gh){gh.style.transition=t;gh.style.transform=`translate3d(${x-W()}px,0,0)`}};
  const reset=()=>{const v=V();v.style.transition='none';v.style.transform='';if(gh){gh.remove();gh=null}nb=null;mode=0;dx=0};
- document.addEventListener('touchstart',e=>{if(busy)return;const t=e.touches[0];ok=e.touches.length===1&&loaded&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX>18&&t.clientX<innerWidth-18;sx=lx=t.clientX;sy=t.clientY;st=lt=Date.now();mode=0;dx=0;vx=0},{passive:true});
+ document.addEventListener('touchstart',e=>{if(busy)return;const t=e.touches[0];ok=e.touches.length===1&&loaded&&S.tab!=='grid'&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX>18&&t.clientX<innerWidth-18;sx=lx=t.clientX;sy=t.clientY;st=lt=Date.now();mode=0;dx=0;vx=0},{passive:true});
  document.addEventListener('touchmove',e=>{if(!ok||busy)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
    if(!mode){if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;if(Math.abs(ddx)>Math.abs(ddy)*1.2)mode=1;else{ok=false;return}}
    e.preventDefault();const now=Date.now();if(now>lt){vx=(t.clientX-lx)/(now-lt);lx=t.clientX;lt=now}
@@ -1317,7 +1323,7 @@ $('#fab').addEventListener('click',()=>txForm());
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);
 $('#hT').addEventListener('click',e=>{if(e.target.closest('#profBtn'))profForm()});
-{let last=0,tm=null;$('#tabProf').addEventListener('click',e=>{e.preventDefault();const now=Date.now();if(now-last<400){clearTimeout(tm);last=0;const L=profList();if(L.length<2){profForm();return}const i=L.findIndex(x=>x.id===PROF),nx=L[(i+1)%L.length];const b=$('#tabProf');b.textContent=nx.ic||'👤';toast('Переключаю: '+nx.name);profSwitch(nx.id);return}last=now;tm=setTimeout(()=>{last=0;toast('Нажмите дважды, чтобы переключить профиль','Все профили',profForm)},420)})}
+{let last=0,tm=null,blk=0;$('#tabProf').addEventListener('click',e=>{e.preventDefault();const now=Date.now();if(now<blk)return;if(S.tab!=='grid'){clearTimeout(tm);last=0;blk=now+650;HEDIT=false;S.tab='grid';render();scrollTo(0,0);return}if(now-last<400){clearTimeout(tm);last=0;const L=profList();if(L.length<2){profForm();return}const i=L.findIndex(x=>x.id===PROF),nx=L[(i+1)%L.length];const b=$('#tabProf');b.textContent=nx.ic||'👤';toast('Переключаю: '+nx.name);profSwitch(nx.id);return}last=now;tm=setTimeout(()=>{last=0;toast('Нажмите дважды, чтобы переключить профиль','Все профили',profForm)},420)})}
 function paintHdr(){const p=profCur(),h=$('#hT'),tp=$('#tabProf');if(tp)tp.textContent=p.ic||'👤';if(!h)return;h.innerHTML=`<button class="profb ${PROF==='main'?'':'biz'}" id="profBtn" aria-label="Сменить профиль"><span class="pi">${p.ic||'👤'}</span><span class="pn">${esc(p.name)}</span><span class="pc">⌄</span></button>`;document.title=PROF==='main'?'Мои финансы':p.name+' — Мои финансы'}
 const PICONS=['⚖️','🏢','💼','🧾','🏪','🤝','❤️','👨‍👩‍👧','🏠','🚗','🎓','🌱','📊','⭐'];
 function profForm(){const L=profList();F={pf:{kind:'firm',ic:'⚖️'}};

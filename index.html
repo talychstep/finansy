@@ -476,7 +476,7 @@ function saveAcc(){
   S.settings.accounts=L;delete S.settings.cash;saveSettings();close();render();
 }
 function delAcc(){const b=$('#aDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}S.settings.accounts=accs().filter(x=>x.id!==F.accId);saveSettings();close();render()}
-const HT={accs:['💳','Счета','#dbeafe'],jars:['🫙','Кувшины','#e0f2e9'],mon:['📈','Доходы и расходы','#fde7d6'],must:['📌','Обязательные платежи','#fee2e2'],where:['🧺','Куда ушли деньги','#fef9c3'],debt:['🏦','Общий долг','#e5e7eb'],ops:['🧾','Операции','#ede9fe'],ana:['📊','Анализ','#fef3c7'],debts:['💸','Долги','#fde2e2'],pays:['🗓️','Платежи','#dcfce7'],plan:['🎯','План','#e0e7ff']};
+const HT={accs:['💳','Счета','#dbeafe'],jars:['🫙','Кувшины','#e0f2e9'],mon:['📈','Доходы и расходы','#fde7d6'],must:['📌','Обязательные платежи','#fee2e2'],where:['🧺','Куда ушли деньги','#fef9c3'],ops:['🧾','Операции','#ede9fe'],ana:['📊','Анализ','#fef3c7'],debts:['💸','Долги','#fde2e2'],pays:['🗓️','Платежи','#dcfce7'],plan:['🎯','План','#e0e7ff']};
 const VT={accs:'Счета',jars:'Кувшины',mon:'Доходы и расходы',must:'Обязательные платежи',where:'Куда ушли деньги',debt:'Общий долг',ops:'Операции',ana:'Анализ',debts:'Долги',pays:'Платежи',plan:'План'};
 function homeOrder(){const o=(S.settings.homeOrder||[]).filter(k=>HT[k]);Object.keys(HT).forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 let HEDIT=false;
@@ -630,7 +630,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=63;
+const APPV=64;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

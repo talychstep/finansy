@@ -362,23 +362,81 @@ function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filt
 function cashCard(){
   const L=accs();
   if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
-  const tot=L.reduce((s,a)=>s+accBal(a),0);
+  const tot=L.reduce((s,a)=>s+accBal(a),0),J=jarList(),C=L.filter(a=>!isJar(a));
+  const row=a=>{const v=accBal(a);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>сверено ${new Date(a.at).toLocaleDateString('ru-RU')} · нажмите, чтобы сверить</small></div><span class="amt ${v<0?'neg':''}">${fmt(v)}</span></div>`};
+  const jrow=j=>{const a=j.a;if(a.pct>0&&!j.items.length)return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">🫙 ${esc(a.name)}<small>${a.pct}% с каждого поступления</small></div><span class="amt ${j.bal<0?'neg':''}">${fmt(j.bal)}</span></div>`;const ok=j.need<1,pc=j.target?Math.max(3,Math.min(100,j.bal/j.target*100)):100;return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 ${esc(a.name)}<small>${j.target?`к ${dmy(j.due)} нужно ${fmt(j.target)} · ${ok?'✓ хватает':'не хватает '+fmt(j.need)}`:'ближайших платежей нет'}</small></div><span class="amt ${j.bal<0?'neg':''}">${fmt(j.bal)}</span><div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${ok?'var(--good)':'#e8590c'}"></i></div></div>`};
   return`<div class="card"><p class="lbl">Деньги сейчас, всего</p><div class="hero ${tot<0?'neg':''}">${fmt(tot)}</div>
-   ${L.map(a=>{const v=accBal(a);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>сверено ${new Date(a.at).toLocaleDateString('ru-RU')} · нажмите, чтобы сверить</small></div><span class="amt ${v<0?'neg':''}">${fmt(v)}</span></div>`}).join('')}
-   <button class="btn sm" data-accnew style="margin-top:8px">+ Счёт</button></div>`;
+   ${C.map(row).join('')}${J.length?`<p class="lbl" style="margin:12px 0 0">Кувшины</p>${J.map(jrow).join('')}`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Счёт или кувшин</button></div></div>`;
 }
+const isJar=a=>!!(a&&((a.links&&a.links.length)||a.pct>0));
+const dmy=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7):'';
+const jarFor=id=>id?(accs().find(a=>(a.links||[]).includes(id))||{}).id||'':'';
+function jarNext(id){const cur=ymOf(todayISO),l=S.loans.find(x=>x.id===id),b=l?null:S.bills.find(x=>x.id===id);if(!l&&!b)return null;
+  for(let k=0;k<3;k++){const ym=shiftYm(cur,k);
+    if(l){if(!(l.payment>0)||!(l.balance>0))return null;const dd=ym+'-'+pad(Math.min(l.day||28,28));if(l.end&&dd>String(l.end).slice(0,10))return null;
+      const due=Math.min(l.payment,l.balance),paid=txOf(ym).filter(t=>t.loan===l.id).reduce((s,t)=>s+t.a,0);if(paid<due-1)return{amt:Math.round((due-paid)*100)/100,d:dd,name:l.name};continue}
+    if((b.from&&ym<b.from)||!isDue(b,ym))continue;const amt=b.amount||0;if(!amt)return null;
+    const paid=allTx().filter(t=>t.bill===b.id&&(t.bym||ymOf(t.d))===ym).reduce((s,t)=>s+t.a,0);if(paid<amt-1)return{amt:amt-paid,d:ym+'-'+pad(Math.min(b.day||28,28)),name:b.name}}
+  return null}
+function jarInfo(a){const items=(a.links||[]).map(jarNext).filter(Boolean),target=Math.round(items.reduce((s,x)=>s+x.amt,0)),due=items.map(x=>x.d).sort()[0]||'',bal=accBal(a);return{a,items,target,due,bal,need:Math.max(0,target-bal)}}
+function jarList(){return accs().filter(isJar).map(jarInfo).sort((x,y)=>(x.a.pct>0)-(y.a.pct>0)||((x.due||'9')<(y.due||'9')?-1:1))}
+function splitForm(amt,src){const J=jarList();if(!J.length){toast('Сначала сделайте кувшины: откройте счёт и отметьте его платежи');return}
+  const srcs=accs().filter(a=>!isJar(a));F={sp:1,src:(srcs.find(a=>a.id===src)||srcs[0]||accs()[0]).id};const pct=S.settings.jarPct??10;
+  open(`<h3><span>🫙 Разложить поступление</span><button class="x" aria-label="Закрыть">×</button></h3>
+   <input class="big" id="spA" inputmode="decimal" placeholder="Сколько пришло, ₸" value="${amt?NF.format(Math.round(amt)):''}" aria-label="Сумма">
+   ${srcs.length>1?`<p class="lbl" style="margin:-4px 0 6px">Куда пришли деньги</p><div class="chips">${srcs.map(a=>`<button data-spsrc="${esc(a.id)}" class="${a.id===F.src?'on':''}">${esc(a.name)}</button>`).join('')}</div>`:''}
+   <div id="spPct"><p class="lbl" style="margin:0 0 6px">В запас от поступления</p><div class="chips">${[0,5,10,15,20].map(v=>`<button data-sppct="${v}" class="${v===pct?'on':''}">${v}%</button>`).join('')}</div></div>
+   <p class="lbl" style="margin:0 0 4px">Сначала жизнь, потом платежи по ближайшей дате, потом проценты. Суммы можно поправить.</p>
+   <div id="spRows"></div><div class="row" style="border:0"><div class="grow"><b>💳 Остаётся на карте</b><small id="spSrcN"></small></div><b class="amt" id="spLife">0 ₸</b></div>
+   <p class="lbl" id="spHint" style="margin:4px 0 0"></p>
+   <div class="acts" style="margin-top:12px"><button class="btn primary" id="spOk">Разложить</button></div>`);
+  $('#spA').oninput=spPaint;
+  sh.querySelectorAll('[data-spsrc]').forEach(b=>b.onclick=()=>{F.src=b.dataset.spsrc;sh.querySelectorAll('[data-spsrc]').forEach(x=>x.classList.toggle('on',x===b));spLife()});
+  sh.querySelectorAll('[data-sppct]').forEach(b=>b.onclick=()=>{S.settings.jarPct=+b.dataset.sppct;saveSettings();sh.querySelectorAll('[data-sppct]').forEach(x=>x.classList.toggle('on',x===b));spPaint()});
+  $('#spOk').onclick=spSave;spPaint()}
+const SPIN='style="width:104px;text-align:right;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)"';
+function spPaint(){const tot=num($('#spA').value)||0,J=jarList(),lf=Math.min(tot,S.settings.jarLife??30000);let left=tot-lf;
+  const Q=[];J.forEach(j=>{let have=Math.max(0,j.bal);[...j.items].sort((x,y)=>x.d<y.d?-1:1).forEach(it=>{const c=Math.min(have,it.amt);have-=c;if(it.amt-c>=1)Q.push({j:j.a.id,d:it.d,amt:it.amt-c})})});
+  const G={};Q.sort((x,y)=>x.d<y.d?-1:1).forEach(q=>{const g=Math.max(0,Math.min(left,Math.round(q.amt)));left-=g;G[q.j]=(G[q.j]||0)+g});
+  J.filter(j=>j.a.pct>0).forEach(j=>{const g=Math.max(0,Math.min(left,Math.round(tot*j.a.pct/100)));left-=g;G[j.a.id]=(G[j.a.id]||0)+g});
+  const R=J.map(j=>[j,G[j.a.id]||0]),hasP=J.some(j=>j.a.pct>0);
+  const res=hasP?0:Math.max(0,Math.min(left,Math.round(tot*(S.settings.jarPct??10)/100)));
+  $('#spRows').innerHTML=`<div class="row"><div class="grow">🍞 Сначала на еду и жизнь<small>до следующего поступления, остаётся на карте</small></div><input class="spIn" data-spj="__life" inputmode="decimal" value="${lf?NF.format(lf):''}" placeholder="0" ${SPIN}></div>`+R.map(([j,g])=>`<div class="row"><div class="grow">🫙 ${esc(j.a.name)}<small>${j.target?`к ${dmy(j.due)}: нужно ${fmt(j.target)}, есть ${fmt(Math.max(0,j.bal))}`:j.a.pct>0?j.a.pct+'% от поступления':'платежей пока нет'}</small></div><input class="spIn" data-spj="${esc(j.a.id)}" inputmode="decimal" value="${g?NF.format(g):''}" placeholder="0" ${SPIN}></div>`).join('')+(hasP?'':`<div class="row"><div class="grow">🛟 Запас<small>подушка на крайний случай</small></div><input class="spIn" data-spj="__res" inputmode="decimal" value="${res?NF.format(res):''}" placeholder="0" ${SPIN}></div>`);
+  const pc=$('#spPct');if(pc)pc.style.display=hasP?'none':'';
+  sh.querySelectorAll('.spIn').forEach(i=>i.oninput=spLife);spLife()}
+function spVals(){return[...sh.querySelectorAll('.spIn')].map(i=>[i.dataset.spj,Math.round(num(i.value)*100)/100||0])}
+function spLife(){const tot=num($('#spA').value)||0,V=spVals(),used=V.filter(x=>x[0]!=='__life').reduce((s,x)=>s+x[1],0),life=tot-used,src=accs().find(a=>a.id===F.src);
+  $('#spLife').textContent=fmt(life);$('#spLife').classList.toggle('neg',life<0);$('#spSrcN').textContent=src?'остаётся на '+src.name:'';
+  const short=jarList().filter(j=>j.items.length).reduce((s,j)=>s+j.need,0)-V.filter(x=>x[0][0]!=='_').reduce((s,x)=>s+x[1],0);
+  $('#spHint').innerHTML=life<0?'<span style="color:#e8590c">Разложено больше, чем пришло.</span>':short>=1?`До полных кувшинов не хватает ещё ${fmt(short)} — доложите со следующего поступления.`:'Все кувшины на ближайшие платежи заполнены ✓'}
+function spSave(){const tot=num($('#spA').value)||0,A=spVals(),lv=A.find(x=>x[0]==='__life'),V=A.filter(x=>x[1]>0&&x[0]!=='__life'),used=V.reduce((s,x)=>s+x[1],0);
+  if(lv&&tot>lv[1]+1&&lv[1]!==Math.min(tot,S.settings.jarLife??30000)){S.settings.jarLife=lv[1];saveSettings()}
+  if(!tot){$('#spA').focus();return}if(used>tot+0.5){$('#spHint').innerHTML='<span style="color:#e8590c">Разложено больше, чем пришло — уменьшите суммы.</span>';return}
+  const ym=ymOf(todayISO),L=S.months[ym]||(S.months[ym]=[]),now=Date.now(),tm=new Date().toTimeString().slice(0,5);
+  V.forEach(([id,a])=>{if(id==='__res')L.push({id:uidGen(),t:'e',a,c:JAR_IN,d:todayISO,n:'В запас из поступления',ts:now,tm,acc:F.src});else{const j=accs().find(x=>x.id===id);if(j)L.push({id:uidGen(),t:'x',a,c:'Перевод',d:todayISO,n:'В кувшин «'+j.name+'»',ts:now,tm,acc:F.src,to:id})}});
+  saveMonth(ym);close();render();toast(V.length?`Разложено по ${V.length} ${V.length===1?'кувшину':'кувшинам'}. Переведите эти суммы и в банке`:'Всё осталось на жизнь')}
 function accForm(id){
   const a=accs().find(x=>x.id===id);F={accId:id||null,del:false};
   open(`<h3><span>${a?esc(a.name)+': сколько сейчас':'Новый счёт'}</span><span class="hb"><button class="btn sm primary" data-do="aS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
    ${a?'':'<label class="f">Название<input id="aN" placeholder="Например: Halyk, наличные"></label>'}
    <input class="big" id="aA" inputmode="decimal" placeholder="0 ₸" value="${a?NF.format(Math.round(accBal(a))):''}" aria-label="Сумма">
    <p class="lbl" style="margin:-6px 0 12px">Впишите реальный баланс из приложения банка.${a?' Если цифра расходится — значит, какие-то траты не записаны; сверка это исправит.':''}</p>
+   ${jarPick(a)}
    <div class="acts">${a&&accs().length>1?'<button class="btn danger" id="aDel">Удалить</button>':''}<button class="btn primary" id="aS">Сохранить</button></div>`);
+  sh.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{const id=b.dataset.lk,i=F.links.indexOf(id);if(i<0)F.links.push(id);else F.links.splice(i,1);b.classList.toggle('on',i<0)});
 }
+function jarPick(a){F.links=[...((a&&a.links)||[])];const own=a?a.id:'',other=id=>accs().some(x=>x.id!==own&&(x.links||[]).includes(id));
+  const L=[...S.loans.filter(l=>l.payment>0&&l.balance>0).map(l=>[l.id,l.name,l.payment,l.day]),...S.bills.filter(b=>b.amount>0).map(b=>[b.id,b.name,b.amount,b.day])];
+  const pc=`<label class="f" style="margin-top:8px">Или процент с каждого поступления<input id="aPct" inputmode="decimal" placeholder="например 3" value="${a&&a.pct>0?a.pct:''}"></label>`;
+  if(!L.length)return pc;
+  return`<details ${F.links.length||(a&&a.pct>0)?'open':''} style="margin:0 0 12px"><summary class="lbl" style="cursor:pointer">🫙 Кувшин: какие платежи копим здесь${F.links.length?' ('+F.links.length+')':''}</summary><p class="lbl" style="margin:6px 0 8px">Отметьте платежи — и при каждом поступлении приложение подскажет, сколько сюда отложить.</p><div class="chips">${L.map(([id,n,amt,d])=>`<button data-lk="${esc(id)}" class="${F.links.includes(id)?'on':''}" ${other(id)&&!F.links.includes(id)?'style="opacity:.5"':''}>${esc(n)} · ${fmt(amt)}${d?' · '+d+'-го':''}</button>`).join('')}</div>${pc}</details>`}
 function saveAcc(){
   const L=accs(),v=Math.round(num($('#aA').value)*100)/100;
-  if(F.accId){const a=L.find(x=>x.id===F.accId);a.a=v;a.at=Date.now()}
-  else{const nm=$('#aN').value.trim();if(!nm){$('#aN').focus();return}L.push({id:'acc-'+uidGen(),name:nm.slice(0,30),a:v,at:Date.now()})}
+  let a;if(F.accId){a=L.find(x=>x.id===F.accId);a.a=v;a.at=Date.now()}
+  else{const nm=$('#aN').value.trim();if(!nm){$('#aN').focus();return}a={id:'acc-'+uidGen(),name:nm.slice(0,30),a:v,at:Date.now()};L.push(a)}
+  if(F.links){if(F.links.length){a.links=[...F.links];L.forEach(x=>{if(x!==a&&x.links){x.links=x.links.filter(i=>!F.links.includes(i));if(!x.links.length)delete x.links}})}else delete a.links}
+  const pv=$('#aPct')?num($('#aPct').value):0;if(pv>0&&pv<=100)a.pct=Math.round(pv*10)/10;else delete a.pct;
   S.settings.accounts=L;delete S.settings.cash;saveSettings();close();render();
 }
 function delAcc(){const b=$('#aDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}S.settings.accounts=accs().filter(x=>x.id!==F.accId);saveSettings();close();render()}
@@ -498,7 +556,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=52;
+const APPV=53;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1008,7 +1066,7 @@ let F=null;
 function findTx(id){for(const ym in S.months){const t=S.months[ym].find(x=>x.id===id);if(t)return{t,ym}}return null}
 function txForm(opts={}){
   const ed=opts.id?findTx(opts.id):null,t=ed?ed.t:null;
-  F={id:t?.id||null,ym:ed?.ym||null,t:t?.t||opts.t||'e',c:t?.c||opts.c||'',loan:t?.loan||opts.loan||'',bill:t?.bill||opts.bill||'',bym:t?.bym||opts.bym||'',p:t?.p??null,acc:t?.acc||defAcc(),to:t?.to||'',del:false};if(!F.to)F.to=(accs().find(a=>a.id!==F.acc)||{}).id||'';
+  F={id:t?.id||null,ym:ed?.ym||null,t:t?.t||opts.t||'e',c:t?.c||opts.c||'',loan:t?.loan||opts.loan||'',bill:t?.bill||opts.bill||'',bym:t?.bym||opts.bym||'',p:t?.p??null,acc:t?.acc||jarFor(opts.loan||opts.bill)||defAcc(),to:t?.to||'',del:false};if(!F.to)F.to=(accs().find(a=>a.id!==F.acc)||{}).id||'';
   const l=S.loans.find(x=>x.id===F.loan);
   const a=t?t.a:(opts.a||''),pp=t?.p??(l?Math.max(0,(opts.a||0)-l.balance*(l.rate||0)/1200):'');
   const bl=S.bills.find(b=>b.id===F.bill);
@@ -1101,7 +1159,8 @@ function saveTx0(){
   if(loan){tx.loan=loan;tx.p=p;applyP(loan,p,-1);touched=true}
   if(F.bill&&F.t==='e'){tx.bill=F.bill;if(F.bym)tx.bym=F.bym}
   (S.months[ym]||(S.months[ym]=[])).push(tx);saveMonth(ym);if(touched)saveLoans();
-  if(!F.id)S.cur=ym;close();render();
+  const isNew=!F.id;if(isNew)S.cur=ym;close();render();
+  if(isNew&&tx.t==='i'&&tx.c!==JAR_OUT&&tx.a>=5000&&jarList().length)toast('Доход записан','🫙 Разложить',()=>splitForm(tx.a,tx.acc));
 }
 function delTx(){
   const b=$('#fDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}
@@ -1273,6 +1332,7 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-jargoal]')){jarGoalForm();return}
   const ac=e.target.closest('[data-acc]');if(ac){accForm(ac.dataset.acc);return}
   if(e.target.closest('[data-accnew]')){accForm();return}
+  if(e.target.closest('[data-split]')){splitForm();return}
   const tn=e.target.closest('[data-taxnew]');if(tn){taxEdit(null,tn.dataset.taxnew);return}
   const te=e.target.closest('[data-taxed]');if(te){taxEdit(te.dataset.taxed);return}
   const tc=e.target.closest('[data-tc]');if(tc){const[a,b]=tc.dataset.tc.split('|');taxForm(a,+b);return}
@@ -1423,6 +1483,7 @@ function applyInbox(items){
       if(ex){ex.a=num(it.a);ex.at=at;if(it.name)ex.name=String(it.name)}else L.push({id,name:String(it.name||'Kaspi'),a:num(it.a),at});S.settings.accounts=L;delete S.settings.cash;S.settings.u=now;n++}
     else if(it.type==='del'&&it.id){S.del[it.id]=now;n++}
     else if(it.type==='cfg'){const st=S.settings;if(Array.isArray(it.own))st.ownCats=it.own.filter(c=>st.exp.includes(c));if(Array.isArray(it.expFirst)){const f=it.expFirst.filter(c=>st.exp.includes(c));st.exp=[...f,...st.exp.filter(c=>!f.includes(c))]}if(it.catIcons&&typeof it.catIcons==='object')st.catIcons={...(st.catIcons||{}),...it.catIcons};saveSettings();n++}
+    else if(it.type==='jar'&&it.id&&it.name){const L=accs();let ac=findBy(L,it.id);if(!ac){ac={id:String(it.id),name:String(it.name).slice(0,30),a:num(it.a)||0,at:Date.now()+2000};L.push(ac)}else ac.name=String(it.name).slice(0,30);const ok=(Array.isArray(it.links)?it.links:[]).map(String).filter(i=>S.loans.some(l=>l.id===i)||S.bills.some(b=>b.id===i));if(ok.length)ac.links=ok;else delete ac.links;const pv=num(it.pct);if(pv>0&&pv<=100)ac.pct=pv;else delete ac.pct;if(it.a!=null&&it.setA){ac.a=num(it.a);ac.at=Date.now()+2000}S.settings.accounts=L;delete S.settings.cash;saveSettings();n++}
     else if(it.type==='acc'&&it.id&&it.a!=null){const ac=findBy(accs(),it.id);if(ac){ac.a=Math.round(num(it.a)*100)/100;ac.at=Date.now()+2000;S.settings.accounts=accs();saveSettings();n++}}
     else if(it.type==='profile'&&it.id&&it.name&&PROF==='main'){const L=profList();if(!L.find(x=>x.id===it.id)){L.push({id:String(it.id).replace(/[^\w-]/g,'').slice(0,24),name:String(it.name).slice(0,40),ic:String(it.ic||'🏢'),kind:PKINDS[it.kind]?it.kind:'firm'});profSave(L);n++}}}
   return n;

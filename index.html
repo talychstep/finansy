@@ -27,7 +27,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
-.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 150px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 110px max(16px,env(safe-area-inset-left))}
 .bk{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .sync{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:-4px 0 10px;min-height:20px}.sync:empty{display:none}.sync .btn{flex:none}
 header{display:flex;align-items:center;gap:8px;padding:6px 0 10px}
@@ -138,10 +138,12 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .empty{color:var(--mute);padding:6px 0;margin:0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs div{display:flex;width:100%;max-width:560px}
-.tabs button{flex:1;height:58px;border:0;background:none;font-size:11.5px;padding:0 1px;letter-spacing:-.01em;color:var(--mute);cursor:pointer;font-weight:600}
-.tabs button.tabprof{flex:0 0 46px;font-size:25px;line-height:1;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tabs>div>button{flex:0 0 auto;height:76px;border:0;background:none;font-size:11.5px;padding:0 1px;letter-spacing:-.01em;color:var(--mute);cursor:pointer;font-weight:600}
+.tabs .tmid{flex:1;display:flex;justify-content:center;align-items:center;gap:14px}.tabs .tmid .fcirc,.tabs .tmid .fab{width:56px;height:56px;box-shadow:0 3px 10px rgba(0,0,0,.16)}.tabs .tmid .fab{font-size:32px}
+.tabs button.tabhome{font-size:13.5px;padding:0 14px 0 16px;color:var(--ink)}
+.tabs button.tabprof{flex:0 0 58px;font-size:25px;line-height:1;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .eyeb{width:36px;height:36px;margin:0 -6px 0 4px;border:0;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;padding:0;flex:0 0 auto}.eyeb.on{color:var(--ink)}
-.tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+.tabs button.tabhome.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
 .fabs{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(74px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:6}
 .fab{width:62px;height:62px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:34px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .fb{display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -153,7 +155,15 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .ov.open{display:flex}
 .sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
 .sheet h3 .x{display:none}
-.hb2{position:fixed;right:calc(max(16px,calc(50vw - 264px)) + 74px);bottom:calc(4px + env(safe-area-inset-bottom));z-index:12}
+.hb2{position:fixed;left:calc(50% - 63px);bottom:calc(10px + env(safe-area-inset-bottom));z-index:12}.hb2 .fcirc{width:56px;height:56px}
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;padding:6px 2px 4px}
+.hic{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.hic .hi{width:64px;height:64px;border-radius:17px;display:grid;place-items:center;font-size:32px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.hic .hl{font-size:12.5px;font-weight:600;line-height:1.15;text-align:center}
+.hgrid.edit .hic{touch-action:none;animation:wig .28s ease-in-out infinite alternate}.hgrid.edit .hic:nth-child(2n){animation-delay:-.14s}
+.hic.drag{animation:none!important;opacity:.85;z-index:9;position:relative}
+@keyframes wig{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.vback{display:flex;align-items:center;gap:6px;margin:0 0 10px}.vback button{border:0;background:none;color:var(--acc);font-size:16px;font-weight:600;padding:6px 6px 6px 0;cursor:pointer}.vback b{font-size:20px}
 .x.xb{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:12;display:grid;place-items:center;padding:0 0 3px}
 .hb{display:flex;gap:4px;align-items:center;flex:none}.sheet h3>span:first-child{flex:1;min-width:0}
 .sheet h3{margin:0 0 12px;font-size:19px;display:flex;justify-content:space-between;align-items:center}
@@ -207,14 +217,9 @@ textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);bor
   <div class="note" id="note"></div>
   <div id="view"><p class="empty">Загрузка…</p></div>
 </div>
-<div class="fabs"><div class="fb"><button id="hideBtn" class="fcirc" aria-label="Скрыть цифры"></button><small id="hideLbl"></small></div><div class="fb"><button id="tipsTop" class="fcirc tipc" aria-label="Советы"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#ffd43b" stroke="#c77800"/></svg></button><small>Советы</small></div><button class="fab" id="fab" aria-label="Добавить операцию">+</button></div>
 <nav class="tabs"><div>
-  <button data-tab="home" class="on">Главная</button>
-  <button data-tab="ops">Операции</button>
-  <button data-tab="ana">Анализ</button>
-  <button data-tab="debts">Долги</button>
-  <button data-tab="pays">Платежи</button>
-  <button data-tab="plan">План</button>
+  <button data-tab="grid" class="tabhome on">Главная</button>
+  <div class="tmid"><button id="hideBtn" class="fcirc" aria-label="Скрыть цифры"></button><small id="hideLbl" hidden></small><button id="tipsTop" class="fcirc tipc" aria-label="Советы"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#ffd43b" stroke="#c77800"/></svg></button><button class="fab" id="fab" aria-label="Добавить операцию">+</button></div>
   <button class="tabprof" id="tabProf" aria-label="Переключить профиль: нажмите дважды">👤</button>
 </div></nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div><div class="fb hb2"><button id="hideBtn2" class="fcirc" aria-label="Скрыть цифры"></button><small id="hideLbl2"></small></div><button class="x xb" aria-label="Закрыть">×</button></div>
@@ -257,7 +262,7 @@ const BIZDEF={exp:['Аренда офиса','Зарплата владельц�
 const DEF={exp:['Продукты','Кафе и рестораны','Авто и бензин','Такси','Аренда жилья','Коммунальные услуги','Алименты','Дом','Связь и интернет','Семья','Здоровье','Одежда','Уход за собой','Подарки','Развлечения','Подписки','Налоги и взносы','Кредиты','Накопления','Другое'],
  inc:['Доход от конторы','Гонорары','Прочие доходы'],extra:0,strategy:'avalanche'};
 const PDEF=PROF==='main'?{}:((profCur()||{}).kind==='family'?{}:BIZDEF);
-const S={settings:{...DEF,...PDEF},loans:[],bills:[],taxes:[],del:{},inboxDone:[],months:{},cur:ymOf(todayISO),tab:'home',q:''};
+const S={settings:{...DEF,...PDEF},loans:[],bills:[],taxes:[],del:{},inboxDone:[],months:{},cur:ymOf(todayISO),tab:'grid',q:''};
 let col=null,local=true,loaded=false;
 const queues={};
 const pending=k=>queues[k]&&(queues[k].busy||queues[k].next);
@@ -362,15 +367,16 @@ function accs(){const st=S.settings;if((!st.accounts||!st.accounts.length)&&st.c
 const defAcc=()=>(accs()[0]||{}).id||'';
 const isoOf=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filter(t=>(t.ts||0)>a.at&&t.d>=aiso).reduce((s,t)=>{const fr=t.acc||first;if(t.t==='x')return s+(fr===a.id?-t.a:0)+(t.to===a.id?t.a:0);return fr===a.id?s+(t.t==='i'?t.a:-t.a):s},0)}
-function cashCard(){
+function cashCard(mode){
   const L=accs();
   if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
   const J=jarList(),C=L.filter(a=>!isJar(a));
   const row=a=>{const v=accBal(a),h=accHid(a.id);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>${a.bank&&a.bank!==a.name?esc(a.bank)+' · ':''}сверено ${new Date(a.at).toLocaleDateString('ru-RU')}</small></div><span class="amt ${v<0&&!h?'neg':''}">${h?'•••• ₸':fmt(v)}</span>${eyeB(a.id)}</div>`};
   const jrow=j=>{const a=j.a,h=accHid(a.id),am=`<span class="amt ${j.bal<0&&!h?'neg':''}">${h?'•••• ₸':fmt(j.bal)}</span>${eyeB(a.id)}`;if(a.pct>0&&!j.items.length)return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">🫙 ${esc(a.name)}<small>${bkL(a)}${a.pct}% с каждого поступления</small></div>${am}</div>`;const ok=j.need<1,pc=j.target?Math.max(3,Math.min(100,j.bal/j.target*100)):100;return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 ${esc(a.name)}<small>${bkL(a)}${j.target?(h?`к ${dmy(j.due)} · ${ok?'✓ хватает':'пока не хватает'}`:`к ${dmy(j.due)} нужно ${fmt(j.target)} · ${ok?'✓ хватает':'не хватает '+fmt(j.need)}`):'ближайших платежей нет'}</small></div>${am}<div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${ok?'var(--good)':'#e8590c'}"></i></div></div>`};
-  return`<div class="card"><p class="lbl" style="margin:0">Счета</p>
-   ${C.map(row).join('')}${J.length?`<p class="lbl" style="margin:12px 0 0">Кувшины</p>${J.map(jrow).join('')}`:''}
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Счёт или кувшин</button></div></div>`;
+  if(mode==='jars')return`<div class="card">${J.length?J.map(jrow).join(''):'<p class="empty">Кувшинов пока нет. Создайте счёт и отметьте, какие платежи он копит, или задайте процент с каждого поступления.</p>'}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Кувшин</button></div></div>`;
+  return`<div class="card">${C.map(row).join('')}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Счёт</button></div></div>`;
 }
 const bkL=a=>a.bank?`<b style="font-weight:600;color:var(--ink)">${esc(a.bank)}</b> · `:'';
 const accHid=id=>(S.settings.hideAcc||[]).includes(id);
@@ -454,7 +460,27 @@ function saveAcc(){
   S.settings.accounts=L;delete S.settings.cash;saveSettings();close();render();
 }
 function delAcc(){const b=$('#aDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}S.settings.accounts=accs().filter(x=>x.id!==F.accId);saveSettings();close();render()}
-function home(){
+const HT={accs:['💳','Счета','#dbeafe'],jars:['🫙','Кувшины','#e0f2e9'],mon:['📈','Доходы и расходы','#fde7d6'],must:['📌','Обязательные платежи','#fee2e2'],where:['🧺','Куда ушли деньги','#fef9c3'],debt:['🏦','Общий долг','#e5e7eb'],ops:['🧾','Операции','#ede9fe'],ana:['📊','Анализ','#fef3c7'],debts:['💸','Долги','#fde2e2'],pays:['🗓️','Платежи','#dcfce7'],plan:['🎯','План','#e0e7ff']};
+const VT={accs:'Счета',jars:'Кувшины',mon:'Доходы и расходы',must:'Обязательные платежи',where:'Куда ушли деньги',debt:'Общий долг',ops:'Операции',ana:'Анализ',debts:'Долги',pays:'Платежи',plan:'План'};
+function homeOrder(){const o=(S.settings.homeOrder||[]).filter(k=>HT[k]);Object.keys(HT).forEach(k=>{if(!o.includes(k))o.push(k)});return o}
+let HEDIT=false;
+function grid(){return bkBanner()+`<div class="card"><div class="hgrid ${HEDIT?'edit':''}" id="hgrid">${homeOrder().map(k=>`<button class="hic" data-hk="${k}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`).join('')}</div>${HEDIT?'<button class="btn primary" data-hdone style="width:100%;margin-top:16px">Готово</button>':'<p class="lbl" style="text-align:center;margin:14px 0 0">Подержите иконку, чтобы передвинуть</p>'}</div>`}
+const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
+{let tm=null,sx=0,sy=0,drag=null,sup=false;
+ document.addEventListener('pointerdown',e=>{const ic=e.target.closest('.hic');if(!ic||S.tab!=='grid')return;sx=e.clientX;sy=e.clientY;
+   if(HEDIT){drag=ic;ic.classList.add('drag');try{ic.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
+   tm=setTimeout(()=>{tm=null;sup=true;HEDIT=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}render()},480)});
+ document.addEventListener('pointermove',e=>{if(tm&&(Math.abs(e.clientX-sx)>9||Math.abs(e.clientY-sy)>9)){clearTimeout(tm);tm=null}
+   if(!drag)return;e.preventDefault();drag.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px) scale(1.08)`;
+   drag.style.visibility='hidden';const el=document.elementFromPoint(e.clientX,e.clientY);drag.style.visibility='';const t=el&&el.closest('.hic');
+   if(t&&t!==drag){const g=$('#hgrid'),L=[...g.children],a=L.indexOf(drag),b=L.indexOf(t);const r0=drag.getBoundingClientRect();if(a<b)t.after(drag);else t.before(drag);const r1=drag.getBoundingClientRect();sx+=r1.left-r0.left;sy+=r1.top-r0.top;drag.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px) scale(1.08)`}},{passive:false});
+ const up=()=>{if(tm){clearTimeout(tm);tm=null}if(!drag)return;drag.classList.remove('drag');drag.style.transform='';S.settings.homeOrder=[...$('#hgrid').children].map(x=>x.dataset.hk);saveSettings();drag=null};
+ document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+ document.addEventListener('contextmenu',e=>{if(e.target.closest('.hic'))e.preventDefault()});
+ document.addEventListener('click',e=>{const ic=e.target.closest('.hic');if(ic&&S.tab==='grid'){e.preventDefault();e.stopPropagation();if(sup){sup=false;return}if(HEDIT)return;S.tab=ic.dataset.hk;render();scrollTo(0,0);return}
+   if(e.target.closest('[data-hdone]')){HEDIT=false;render();return}
+   const g=e.target.closest('[data-go]');if(g){e.preventDefault();e.stopPropagation();HEDIT=false;S.tab=g.dataset.go;render();scrollTo(0,0)}},true)}
+function homeParts(){
   const tx=txOf(S.cur),isJ=t=>(t.t==='e'&&t.c===JAR_IN)||(t.t==='i'&&t.c===JAR_OUT),inc=tx.filter(t=>t.t==='i'&&!isJ(t)).reduce((s,t)=>s+t.a,0),exp=tx.filter(t=>t.t==='e'&&!isJ(t)).reduce((s,t)=>s+t.a,0),jn=tx.filter(isJ).reduce((s,t)=>s+(t.t==='e'?t.a:-t.a),0),bal=inc-exp-jn;
   const by={};tx.filter(t=>t.t==='e'&&!isJ(t)).forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
   const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]),max=cats.length?cats[0][1]:1;
@@ -462,15 +488,13 @@ function home(){
     ...S.bills.filter(b=>isDue(b,S.cur)).map(b=>({k:'paybill',id:b.id,name:b.name,day:b.day,amt:b.amount||0,paid:paidFor(b,S.cur)}))].sort((a,b)=>(a.day||99)-(b.day||99));
   const due=pay.reduce((s,p)=>s+p.amt,0),left=pay.filter(p=>!p.paid).reduce((s,p)=>s+p.amt,0);
   const debt=totalDebt(),plan=S.loans.length?sim(S.settings.extra||0,S.settings.strategy,true):null;
-  return bkBanner()+cashCard()+monthNav()+`
-  <div class="card"><p class="lbl">Доходы минус расходы за месяц</p><div class="hero ${bal<0?'neg':''}">${bal>0?'+':''}${fmt(bal)}</div>
-   <div class="two"><div><p class="lbl">Доходы</p><b class="pos">${fmt(inc)}</b></div><div><p class="lbl">Расходы</p><b>${fmt(exp)}</b></div></div>${jn?`<p class="lbl" style="margin-top:8px">${jn>0?'Отложено в запас':'Взято из запаса'} за месяц: ${fmt(Math.abs(jn))}</p>`:''}</div>
-  ${jarCard()}
-  <div class="card"><h2>Обязательные платежи месяца</h2>${pay.length?`<p class="lbl" style="margin:-4px 0 6px">Всего ${fmt(due)} · осталось оплатить <b style="color:var(--ink)">${fmt(left)}</b></p>`+pay.map(p=>`<div class="row"><div class="grow">${esc(p.name)}<small>${p.day?p.day+' число · ':''}${fmt(p.amt)}</small></div>${p.paid?`<span class="paid">✓ ${fmt(p.paid)}</span>`:`<button class="btn sm" data-${p.k}="${esc(p.id)}">Оплатить</button>`}</div>`).join(''):'<p class="empty">Добавьте кредиты во вкладке «Долги», а алименты, аренду, коммуналку и налоги — во вкладке «Платежи».</p>'}</div>
-  <div class="card"><h2>Куда ушли деньги</h2>${cats.length?cats.map(([c,v])=>{const L=lims()[c];return`<div class="row">${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${L?'из '+fmt(L):Math.round(v/exp*100)+'%'}</small></span></div><div class="bar"><i style="width:${(L?Math.min(100,v/L*100):v/max*100).toFixed(1)}%;${L?'background:'+limCol(v/L):''}"></i></div></div></div>`}).join(''):'<p class="empty">Пока нет расходов за этот месяц. Нажмите «+», чтобы записать первый.</p>'}</div>
-  <div class="card"><p class="lbl">Общий долг</p><div class="hero" style="font-size:clamp(28px,8vw,36px)">${fmt(debt)}</div>
+  return{mon:`<div class="card"><p class="lbl">Доходы минус расходы за месяц</p><div class="hero ${bal<0?'neg':''}">${bal>0?'+':''}${fmt(bal)}</div>
+   <div class="two"><div><p class="lbl">Доходы</p><b class="pos">${fmt(inc)}</b></div><div><p class="lbl">Расходы</p><b>${fmt(exp)}</b></div></div>${jn?`<p class="lbl" style="margin-top:8px">${jn>0?'Отложено в запас':'Взято из запаса'} за месяц: ${fmt(Math.abs(jn))}</p>`:''}</div>`,
+  must:`<div class="card"><h2>Обязательные платежи месяца</h2>${pay.length?`<p class="lbl" style="margin:-4px 0 6px">Всего ${fmt(due)} · осталось оплатить <b style="color:var(--ink)">${fmt(left)}</b></p>`+pay.map(p=>`<div class="row"><div class="grow">${esc(p.name)}<small>${p.day?p.day+' число · ':''}${fmt(p.amt)}</small></div>${p.paid?`<span class="paid">✓ ${fmt(p.paid)}</span>`:`<button class="btn sm" data-${p.k}="${esc(p.id)}">Оплатить</button>`}</div>`).join(''):'<p class="empty">Добавьте кредиты во вкладке «Долги», а алименты, аренду, коммуналку и налоги — во вкладке «Платежи».</p>'}</div>`,
+  where:`<div class="card"><h2>Куда ушли деньги</h2>${cats.length?cats.map(([c,v])=>{const L=lims()[c];return`<div class="row">${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${L?'из '+fmt(L):Math.round(v/exp*100)+'%'}</small></span></div><div class="bar"><i style="width:${(L?Math.min(100,v/L*100):v/max*100).toFixed(1)}%;${L?'background:'+limCol(v/L):''}"></i></div></div></div>`}).join(''):'<p class="empty">Пока нет расходов за этот месяц. Нажмите «+», чтобы записать первый.</p>'}</div>`,
+  debt:`<div class="card"><p class="lbl">Общий долг</p><div class="hero" style="font-size:clamp(28px,8vw,36px)">${fmt(debt)}</div>
    ${taxOweAll(S.cur.slice(0,4))?`<p class="lbl" style="margin-top:6px">Плюс долг по налогам: <b class="neg">${fmt(taxOweAll(S.cur.slice(0,4)))}</b></p>`:''}
-   ${plan&&debt>0?`<p class="lbl" style="margin-top:6px">${plan.stuck?'При текущем плане долг не гасится — откройте «План».':'Без долгов: '+afterMonths(plan.m)}</p>`:''}</div>`;
+   ${plan&&debt>0?`<p class="lbl" style="margin-top:6px">${plan.stuck?'При текущем плане долг не гасится — откройте «План».':'Без долгов: '+afterMonths(plan.m)}</p>`:''}</div>`};
 }
 const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const txTime=t=>t.tm||(t.ts&&t.src!=='claude'?hm(t.ts):'');
@@ -570,7 +594,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=55;
+const APPV=56;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1059,13 +1083,15 @@ function drawChart(){
   g+=`<text x="${L}" y="${H-4}" font-size="11" fill="var(--mute)">${lab(0)}</text><text x="${W-8}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--mute)">${lab(n)}</text>`;
   s.innerHTML=g+line(b,'var(--mute)',2)+line(p,'var(--acc)',3);
 }
+const VIEWS={grid:()=>grid(),mon:()=>monthNav()+homeParts().mon,must:()=>monthNav()+homeParts().must,where:()=>monthNav()+homeParts().where,debt:()=>homeParts().debt,accs:()=>accsV(),jars:()=>jarCard()+jarsV(),ops:()=>ops(),ana:()=>ana(),debts:()=>debts(),pays:()=>pays(),plan:()=>plan()};
 function render(){
   const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';[['#hideBtn','#hideLbl'],['#hideBtn2','#hideLbl2']].forEach(([b,l])=>{const x=$(b);if(!x)return;x.innerHTML=E;x.setAttribute('aria-label',HIDE?'Показать цифры':'Скрыть цифры');const y=$(l);if(y)y.textContent=HIDE?'Показать цифры':'Скрыть цифры';x.classList.toggle('on',HIDE)})}
   paintHdr();
   if(!loaded)return;
-  $('#view').innerHTML={home,ops,ana,debts,pays,plan}[S.tab]();
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
-  $('#fab').style.display=S.tab==='plan'?'none':'';
+  if(!VIEWS[S.tab])S.tab='grid';if(S.tab!=='grid')HEDIT=false;
+  $('#view').innerHTML=(S.tab==='grid'?'':`<div class="vback"><button data-go="grid" aria-label="На главную">‹</button><b>${VT[S.tab]}</b></div>`)+VIEWS[S.tab]();
+  document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab||(b.dataset.tab==='grid')));
+  $('#fab').style.visibility=S.tab==='plan'?'hidden':'';
   if(ro)ro.disconnect();
   if(S.tab==='plan'&&$('#chart')){ro=new ResizeObserver(drawChart);ro.observe($('#chart'))}
 }
@@ -1267,26 +1293,26 @@ function bkBanner(){if(Date.now()-(+localStorage.getItem(PK('fin-synced'))||0)<7
 function csv(){const rows=[['Дата','Тип','Категория','Сумма','Комментарий']].concat(txOf(S.cur).slice().sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,t.t==='i'?'Доход':t.t==='x'?'Перевод':'Расход',t.c,t.a,t.n||'']));return rows.map(r=>r.map(v=>String(v).replace(/\t|\n/g,' ')).join('\t')).join('\n')}
 
 /* ---------- события ---------- */
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();scrollTo(0,0)}});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){HEDIT=false;S.tab=b.dataset.tab;render();scrollTo(0,0)}});
 $('#fab').addEventListener('click',()=>txForm());
-{const TABS=['home','ops','ana','debts','pays','plan'],R={home,ops,ana,debts,pays,plan};let sx=0,sy=0,st=0,ok=false,mode=0,dx=0,gh=null,nb=null,busy=false,lx=0,lt=0,vx=0;
+{const R=VIEWS;let sx=0,sy=0,st=0,ok=false,mode=0,dx=0,gh=null,nb=null,busy=false,lx=0,lt=0,vx=0;
  const V=()=>$('#view'),W=()=>V().offsetWidth+24;
  const mkGhost=j=>{const v=V(),r=v.getBoundingClientRect(),g=document.createElement('div');g.className='ghost';g.setAttribute('aria-hidden','true');
    g.style.cssText=`left:${r.left}px;width:${r.width}px;top:${v.offsetTop}px`;
-   try{g.innerHTML=R[TABS[j]]().replace(/\sid="[^"]*"/g,'')}catch(e){g.innerHTML=''}document.body.appendChild(g);return g};
+   try{g.innerHTML=R[j]().replace(/\sid="[^"]*"/g,'')}catch(e){g.innerHTML=''}document.body.appendChild(g);return g};
  const setX=(x,anim)=>{const v=V(),t=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';v.style.transition=t;v.style.transform=x?`translate3d(${x}px,0,0)`:'';
-   if(gh){gh.style.transition=t;gh.style.transform=`translate3d(${x+(nb>TABS.indexOf(S.tab)?W():-W())}px,0,0)`}};
+   if(gh){gh.style.transition=t;gh.style.transform=`translate3d(${x-W()}px,0,0)`}};
  const reset=()=>{const v=V();v.style.transition='none';v.style.transform='';if(gh){gh.remove();gh=null}nb=null;mode=0;dx=0};
  document.addEventListener('touchstart',e=>{if(busy)return;const t=e.touches[0];ok=e.touches.length===1&&loaded&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX>18&&t.clientX<innerWidth-18;sx=lx=t.clientX;sy=t.clientY;st=lt=Date.now();mode=0;dx=0;vx=0},{passive:true});
  document.addEventListener('touchmove',e=>{if(!ok||busy)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
    if(!mode){if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;if(Math.abs(ddx)>Math.abs(ddy)*1.2)mode=1;else{ok=false;return}}
    e.preventDefault();const now=Date.now();if(now>lt){vx=(t.clientX-lx)/(now-lt);lx=t.clientX;lt=now}
-   const i=TABS.indexOf(S.tab),j=i+(ddx<0?1:-1);
-   if(j!==nb){if(gh){gh.remove();gh=null}nb=j>=0&&j<TABS.length?j:null;if(nb!==null)gh=mkGhost(nb)}
+   const j=ddx>0&&S.tab!=='grid'?'grid':null;
+   if(j!==nb){if(gh){gh.remove();gh=null}nb=j;if(nb!==null)gh=mkGhost(nb)}
    dx=nb===null?ddx*0.25:ddx;setX(dx,false)},{passive:false});
  const end=()=>{if(!ok||mode!==1){ok=false;return}ok=false;const w=W();
    if(nb!==null&&(Math.abs(dx)>w*0.25||(Math.abs(vx)>0.35&&Math.sign(vx)===Math.sign(dx)))){busy=true;const j=nb;setX(dx<0?-w:w,true);
-     setTimeout(()=>{S.tab=TABS[j];reset();render();scrollTo(0,0);busy=false},270)}
+     setTimeout(()=>{S.tab=j;reset();render();scrollTo(0,0);busy=false},270)}
    else{setX(0,true);setTimeout(reset,270)}};
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);

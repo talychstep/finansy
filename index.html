@@ -166,6 +166,7 @@ h2{font-size:17px;margin:0 0 10px;font-weight:700}
 .hic.drag{animation:none!important;opacity:.9;z-index:9;position:relative}
 .hic{align-self:start}
 @keyframes wig{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.fh{display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-user-select:none;user-select:none}.fh small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}.fh .grow{flex:1;min-width:0}.fh .fc{font-size:30px;line-height:1;color:var(--mute);width:22px;text-align:center;transition:transform .2s}.fh .fc.o{transform:rotate(90deg)}
 .vback{display:flex;align-items:center;gap:6px;margin:0 0 10px}.vback button{border:0;background:none;color:var(--acc);font-size:16px;font-weight:600;padding:6px 6px 6px 0;cursor:pointer}.vback b{font-size:20px}
 .x.xb{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:12;display:grid;place-items:center;padding:0 0 3px}
 .hb{display:flex;gap:4px;align-items:center;flex:none}.sheet h3>span:first-child{flex:1;min-width:0}
@@ -627,7 +628,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=61;
+const APPV=62;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -675,9 +676,12 @@ function payCal(){
       <div class="bar" style="height:8px"><i style="width:${pc.toFixed(1)}%;background:${col}"></i></div>${sub.length?`<small>${sub.join('<br>')}</small>`:''}
       ${open?`<div class="pmd">${needBlock(m)}<p class="lbl" data-pml style="margin:10px 0 0;cursor:pointer;color:var(--ink)">${S.pmL?"▾":"▸"} Кредиты по отдельности (${m.rows.length})</p>${(S.pmL?m.rows:[]).map(r=>`<div class="row" style="padding:7px 0"><div class="grow">${esc(r.l.name)}<small>${r.l.day?r.l.day+' число · ':''}${r.last?'последний платёж · ':''}${fmt(r.due)}</small></div>${r.paid>=r.due-1&&r.paid?`<span class="paid">✓ ${fmt(r.paid)}</span>`:r.paid?`<span class="amt" style="color:#e08e0b">${fmt(r.paid)} из ${fmt(r.due)}</span>`:m.k===0?`<button class="btn sm" data-pay="${esc(r.l.id)}">Оплатить</button>`:`<span class="amt" style="color:var(--mute)">${fmt(r.due)}</span>`}</div>`).join('')}</div>`:''}</div>`});
   const end=P.findIndex(m=>m.left<=0.5&&!m.due),fin=P[P.length-1];
-  return`<div class="card"><h2>Календарь платежей по кредитам</h2><p class="lbl" style="margin:-4px 0 4px">Сколько нужно платить каждый месяц по графику. Заплатили больше — увидите «сверх графика». Нажмите на месяц, чтобы увидеть по каждому кредиту.</p>${h}
-   ${fin.left>0.5?`<button class="btn sm" data-pmmore style="margin-top:12px;width:100%">Показать ещё 12 месяцев</button>`:`<p class="lbl" style="margin-top:12px;text-align:center">🏁 По графику все кредиты будут закрыты к ${afterMonths(P.reduce((a,m,i)=>m.due>0?i:a,0))}</p>`}</div>`;
+  const p0=P.find(m=>m.k===0)||P[0];
+  return fold('cal','📅 Календарь платежей',`${fmt(p0.due)} в этом месяце`,`<p class="lbl" style="margin:0 0 4px">Сколько нужно платить каждый месяц по графику. Заплатили больше — увидите «сверх графика». Нажмите на месяц, чтобы увидеть по каждому кредиту.</p>${h}
+   ${fin.left>0.5?`<button class="btn sm" data-pmmore style="margin-top:12px;width:100%">Показать ещё 12 месяцев</button>`:`<p class="lbl" style="margin-top:12px;text-align:center">🏁 По графику все кредиты будут закрыты к ${afterMonths(P.reduce((a,m,i)=>m.due>0?i:a,0))}</p>`}`);
 }
+const FOLD=new Set();
+function fold(k,t,sum,body){const o=FOLD.has(k);return`<div class="card"><div class="fh" data-fold="${k}"><div class="grow"><h2 style="margin:0">${t}</h2>${sum?`<small>${sum}</small>`:''}</div><span class="fc ${o?'o':''}">›</span></div>${o?`<div style="margin-top:12px">${body}</div>`:''}</div>`}
 function quickList(){return S.loans.filter(l=>l.balance>0&&l.payment>0).map(l=>{const r=(l.rate||0)/1200,B=l.balance,P=l.payment;
     const n=r?(1-r*B/P>0?Math.ceil(-Math.log(1-r*B/P)/Math.log(1+r)):999):Math.ceil(B/P);return{l,n,sc:P/B}}).filter(o=>o.n>2).sort((a,b)=>b.sc-a.sc)}
 function intLeft(B,P,r){let b=B,s=0,k=0;while(b>0.5&&k<600){const i=b*r;s+=i;b+=i-Math.min(P,b+i);k++}return s}
@@ -933,10 +937,10 @@ function debts(){
   return`<div class="card"><p class="lbl">Общий долг</p><div class="hero">${fmt(d)}</div>
    <div class="two"><div><p class="lbl">В этом месяце по графику</p><b>${fmt(pp.due)}</b><small style="display:block;font-size:13px;color:${pp.paid>=pp.due-1&&pp.due?'var(--good)':'var(--mute)'}">${pp.paid>=pp.due-1&&pp.due?'✓ всё оплачено'+(pp.paid-pp.due>1?' и +'+fmt(pp.paid-pp.due)+' сверху':''):'оплачено '+fmt(pp.paid)}</small></div><div><p class="lbl">Кредитов</p><b>${S.loans.filter(l=>l.balance>0).length}</b><small style="display:block;font-size:13px;color:var(--mute)">все платежи ${fmt(mp)}/мес</small></div></div></div>
   ${payCal()}
-  <div class="card"><h2>Мои кредиты и долги</h2>${S.loans.length?S.loans.map(l=>`<div class="loan"><div class="top"><div><b>${esc(l.name)}</b>${l.lender?`<small style="display:block;color:var(--mute);font-size:13px">${esc(l.lender)}</small>`:''}</div><div class="bal">${l.balance>0?fmt(l.balance):'<span class="paid">✓ погашен</span>'}</div></div>
+  ${fold('loans','💳 Мои кредиты и долги',`${S.loans.filter(l=>l.balance>0).length} активных · ${fmt(mp)} в месяц`,`${S.loans.length?S.loans.map(l=>`<div class="loan"><div class="top"><div><b>${esc(l.name)}</b>${l.lender?`<small style="display:block;color:var(--mute);font-size:13px">${esc(l.lender)}</small>`:''}</div><div class="bal">${l.balance>0?fmt(l.balance):'<span class="paid">✓ погашен</span>'}</div></div>
    <div class="meta"><span>Ставка ${l.rate?String(l.rate).replace('.',',')+'%':'0%'}</span><span>Платёж ${fmt(l.payment)}</span>${l.day?`<span>${l.day} число</span>`:''}</div>
    <div style="display:flex;gap:8px">${l.balance>0?`<button class="btn sm primary" data-pay="${esc(l.id)}">Внести платёж</button>`:''}<button class="btn sm" data-loan="${esc(l.id)}">Изменить</button></div></div>`).join(''):'<p class="empty">Добавьте каждый кредит, рассрочку или долг человеку. Остаток берите из приложения банка.</p>'}
-   <button class="btn" id="addLoan" style="width:100%;margin-top:12px">+ Добавить кредит или долг</button></div>`;
+   <button class="btn" id="addLoan" style="width:100%;margin-top:12px">+ Добавить кредит или долг</button>`)}`;
 }
 const MS3=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 const taxRows=y=>S.taxes.filter(t=>String(t.year)===String(y));
@@ -1411,6 +1415,7 @@ $('#view').addEventListener('click',e=>{
   const jr=e.target.closest('[data-jar]');if(jr){const out=jr.dataset.jar==='out';if(out&&!S.settings.inc.includes(JAR_OUT)){addCat(JAR_OUT,'inc');saveSettings()}txForm({t:out?'i':'e',c:out?JAR_OUT:JAR_IN});return}
   if(e.target.closest('[data-jargoal]')){jarGoalForm();return}
   const eh=e.target.closest('[data-acchide]');if(eh){const st=S.settings,id=eh.dataset.acchide,L=st.hideAcc||[];st.hideAcc=L.includes(id)?L.filter(x=>x!==id):[...L,id];saveSettings();render();return}
+  const fo=e.target.closest('[data-fold]');if(fo){const k=fo.dataset.fold;FOLD.has(k)?FOLD.delete(k):FOLD.add(k);render();return}
   if(e.target.closest('[data-res]')){resForm();return}
   const ac=e.target.closest('[data-acc]');if(ac){accForm(ac.dataset.acc);return}
   if(e.target.closest('[data-accnew]')){accForm();return}

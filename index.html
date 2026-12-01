@@ -615,7 +615,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=59;
+const APPV=60;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1324,7 +1324,7 @@ $('#fab').addEventListener('click',()=>txForm());
  const setX=(x,anim)=>{const v=V(),t=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';v.style.transition=t;v.style.transform=x?`translate3d(${x}px,0,0)`:'';
    if(gh){gh.style.transition=t;gh.style.transform=`translate3d(${x-W()}px,0,0)`}};
  const reset=()=>{const v=V();v.style.transition='none';v.style.transform='';if(gh){gh.remove();gh=null}nb=null;mode=0;dx=0};
- document.addEventListener('touchstart',e=>{if(busy)return;const t=e.touches[0];ok=e.touches.length===1&&loaded&&S.tab!=='grid'&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX>18&&t.clientX<innerWidth-18;sx=lx=t.clientX;sy=t.clientY;st=lt=Date.now();mode=0;dx=0;vx=0},{passive:true});
+ document.addEventListener('touchstart',e=>{if(busy)return;const t=e.touches[0];ok=e.touches.length===1&&loaded&&S.tab!=='grid'&&!ov.classList.contains('open')&&!e.target.closest('.tcar,.tseg,input,select,textarea,.fabs,.tabs')&&t.clientX<innerWidth-18;sx=lx=t.clientX;sy=t.clientY;st=lt=Date.now();mode=0;dx=0;vx=0},{passive:true});
  document.addEventListener('touchmove',e=>{if(!ok||busy)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
    if(!mode){if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;if(Math.abs(ddx)>Math.abs(ddy)*1.2)mode=1;else{ok=false;return}}
    e.preventDefault();const now=Date.now();if(now>lt){vx=(t.clientX-lx)/(now-lt);lx=t.clientX;lt=now}
@@ -1337,6 +1337,12 @@ $('#fab').addEventListener('click',()=>txForm());
    else{setX(0,true);setTimeout(reset,270)}};
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
 $('#gear').addEventListener('click',settingsForm);
+{let on=false,sx=0,sy=0,dx=0,m=0;const sht=()=>$('#sheet');
+ document.addEventListener('touchstart',e=>{on=false;if(!ov.classList.contains('open')||e.touches.length>1)return;const t=e.touches[0];if(t.clientX>28)return;on=true;sx=t.clientX;sy=t.clientY;dx=0;m=0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;if(!m){if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;if(ddx>Math.abs(ddy))m=1;else{on=false;return}}
+   e.preventDefault();dx=Math.max(0,ddx);const s=sht();s.style.transition='none';s.style.transform=`translateX(${dx}px)`},{passive:false});
+ const end=()=>{if(!on)return;on=false;const s=sht();s.style.transition='transform .2s ease';if(dx>innerWidth*0.28){s.style.transform=`translateX(${innerWidth}px)`;setTimeout(()=>{s.style.transition='';s.style.transform='';close()},190)}else{s.style.transform='';setTimeout(()=>s.style.transition='',210)}};
+ document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})}
 $('#hT').addEventListener('click',e=>{if(e.target.closest('#profBtn'))profForm()});
 {let last=0,tm=null,blk=0;$('#tabProf').addEventListener('click',e=>{e.preventDefault();const now=Date.now();if(now<blk)return;if(S.tab!=='grid'){clearTimeout(tm);last=0;blk=now+650;HEDIT=false;S.tab='grid';render();scrollTo(0,0);return}if(now-last<400){clearTimeout(tm);last=0;const L=profList();if(L.length<2){profForm();return}const i=L.findIndex(x=>x.id===PROF),nx=L[(i+1)%L.length];const b=$('#tabProf');b.textContent=nx.ic||'👤';toast('Переключаю: '+nx.name);profSwitch(nx.id);return}last=now;tm=setTimeout(()=>{last=0;let sh1=false;try{sh1=localStorage.getItem('fin-profhint')==='1';localStorage.setItem('fin-profhint','1')}catch(_){}if(!sh1)toast('Нажмите дважды, чтобы переключить профиль','Все профили',profForm)},420)})}
 function paintHdr(){const p=profCur(),h=$('#hT'),tp=$('#tabProf');if(tp)tp.textContent=p.ic||'👤';if(!h)return;h.innerHTML=`<button class="profb ${PROF==='main'?'':'biz'}" id="profBtn" aria-label="Сменить профиль"><span class="pi">${p.ic||'👤'}</span><span class="pn">${esc(p.name)}</span><span class="pc">⌄</span></button>`;document.title=PROF==='main'?'Мои финансы':p.name+' — Мои финансы'}

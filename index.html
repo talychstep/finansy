@@ -281,7 +281,7 @@ const BIZDEF={exp:['Аренда офиса','Зарплата владельц�
  catIcons:{'Зарплата владельца':'👤','Аренда офиса':'🏢','Зарплата сотрудникам':'👥','Реклама':'📣','Программы и подписки':'💻','Канцелярия и офис':'📎','Госпошлины и нотариус':'📜','Транспорт и такси':'🚕','Банковские комиссии':'🏦','Обучение':'🎓','Представительские':'🤝','Консультации':'💬','Абонентское обслуживание':'📅'},
  pgroups:['Налоги и взносы','Аренда офиса','Зарплата','Связь и интернет','Подписки']};
 const DEF={exp:['Продукты','Кафе и рестораны','Авто и бензин','Такси','Аренда жилья','Коммунальные услуги','Алименты','Дом','Связь и интернет','Семья','Здоровье','Одежда','Уход за собой','Подарки','Развлечения','Подписки','Налоги и взносы','Кредиты','Накопления','Другое'],
- inc:['Доход от конторы','Гонорары','Прочие доходы'],extra:0,strategy:'avalanche'};
+ inc:['Зарплата','Доход от конторы','Гонорары','Прочие доходы'],extra:0,strategy:'avalanche'};
 const PDEF=PROF==='main'?{}:((profCur()||{}).kind==='family'?{}:BIZDEF);
 const S={settings:{...DEF,...PDEF},loans:[],bills:[],taxes:[],del:{},inboxDone:[],months:{},cur:ymOf(todayISO),tab:'grid',q:''};
 let col=null,local=true,loaded=false;
@@ -648,7 +648,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=73;
+const APPV=74;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1241,7 +1241,7 @@ function paintAcc(){const X=F.t==='x';
 function paintForm(){
   sh.querySelectorAll('[data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===F.t));
   const X=F.t==='x',cats=X?[]:F.t==='e'?S.settings.exp:S.settings.inc;
-  {const sd=$('#smDock');if(sd)sd.style.display=X?'none':''}
+  {const sd=$('#smDock');if(sd)sd.style.display=X?'none':'';const st=$('#smT');if(st)st.placeholder=F.t==='i'?'✨ Скажите или напишите: заработная плата 20 000, премия 30 000':'✨ Скажите или напишите: кофе 1500, такси 2400'}
   if(!X&&!cats.includes(F.c))F.c=F.t==='e'&&F.loan?'Кредиты':'';
   $('#fC').style.display=X?'none':'';
   paintAcc();
@@ -1749,7 +1749,7 @@ const KW=[
  [['glovo','глово','wolt','волт','доставк'],['Доставка еды','Кафе и рестораны']],
  [['кафе','ресторан','обед','ужин','завтрак','суши','бар','столов','чайхан','кальян'],['Кафе и рестораны']],
  [['продукт','магнум','magnum','small','смолл','galmart','галмарт','арзан','анвар','супермаркет','магазин','хлеб','молок','мяс','овощ','фрукт','арбуз','яйц','сахар','круп','рынок','базар','продукты'],['Продукты']],
- [['такси','яндекс','uber','убер','indrive','индрайв','индрайв'],['Такси']],
+ [['такси','яндекс','uber','убер','indrive','индрайв'],['Такси','Транспорт и такси']],
  [['лрт','lrt','тарлан','автобус','онай','onay','метро','поезд','электричк','проезд','трамва','троллейб'],['Поезда и автобусы','Общественный транспорт']],
  [['бензин','заправк','азс','helios','гелиос','sinooil','синоил','солярк','топлив','газпром'],['Авто и бензин']],
  [['мойк','автомойк'],['Мойка авто','Авто и бензин']],[['парковк'],['Парковка','Авто и бензин']],[['штраф'],['Штрафы','Авто и бензин']],
@@ -1769,7 +1769,7 @@ const KW=[
  [['школ'],['Школа','Дети','Семья']],[['детск','игрушк','садик'],['Дети','Семья']],
  [['курс','обучен','учеб'],['Курсы','Образование']],[['книг'],['Книги','Образование']],
  [['родител','маме','папе'],['Родителям','Семья']]];
-const KWI=[[['контор','фирм'],['Доход от конторы']],[['гонорар','клиент'],['Гонорары']],[['кэшбэк','кешбек','cashback'],['Кэшбэк','Прочие доходы']],[['зарплат','аванс','преми'],['Зарплата','Прочие доходы']]];
+const KWI=[[['контор','фирм'],['Доход от конторы']],[['гонорар','клиент'],['Гонорары']],[['кэшбэк','кешбек','cashback'],['Кэшбэк','Прочие доходы']],[['зарплат','заработн','аванс','преми'],['Зарплата','Доход от конторы','Прочие доходы']]];
 const STOP=new Set(['потратил','потратила','купил','купила','заплатил','заплатила','оплатил','оплатила','за','на','с','со','в','во','и','по','тенге','тг','тнг','₸','руб','было','был','была','это','сегодня','вчера','позавчера','еще','ещё','пришло','получил','получила','мне','с каспи','рублей','тысяч','тысячи','тысяча','тыс','к','покупка','оплата','платёж','платеж','каспи','kaspi','халык','halyk','голд','gold','карта','карты','картой','счета','нал','наличными','мой','моя','моей','пришла','пришли','пришел','отложил','отложила','запас','копилку','от'].map(x=>x.replace(/ё/g,'е')));
 const smTok=s=>String(s||'').toLowerCase().replace(/ё/g,'е').match(/[a-zа-я0-9-]+/g)||[];
 let SMIDX=null,SMIDXN=-1;
@@ -1798,9 +1798,10 @@ function smAcc(t){const w=' '+t.toLowerCase().replace(/ё/g,'е');return accs().
 function smPick(list,k){const L=S.settings[k];return list.map(catAlias).find(c=>L.includes(c))||null}
 function smCat(words,ty){const k=ty==='i'?'inc':'exp',L=S.settings[k],learn=S.settings.learn||{};
   for(const w of words)if(learn[w]&&L.includes(learn[w]))return learn[w];
-  const H=smHist();let best=null,bs=0;for(const w of words){const m=H[w];if(!m)continue;for(const c in m)if(L.includes(c)&&m[c]>bs){bs=m[c];best=c}}if(best&&bs>=1)return best;
-  for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.length>1&&cs.every(s=>words.some(w=>w.startsWith(s))))return c}
+  const lc=c=>c.toLowerCase().replace(/ё/g,'е');for(const w of words){const c=L.find(c=>lc(c)===w);if(c)return c}
+  for(const c of L){const cs=lc(c).split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.length>1&&cs.every(s=>words.some(w=>w.startsWith(s))))return c}
   const T=words.join(' ');for(const [st,cats] of (ty==='i'?KWI:(PROF!=='main'?[...KWB,...KW]:KW)))if(st.some(s=>words.some(w=>w.startsWith(s))||(s.includes(' ')&&T.includes(s)))){const c=smPick(cats,k);if(c)return c}
+  const H=smHist();let best=null,bs=0;for(const w of words){const m=H[w];if(!m)continue;for(const c in m)if(L.includes(c)&&m[c]>bs){bs=m[c];best=c}}if(best&&bs>=1)return best;
   for(const c of L){const cs=c.toLowerCase().replace(/ё/g,'е').split(/[\s/]+/).filter(x=>x.length>=4).map(x=>x.slice(0,5));if(cs.some(s=>words.some(w=>w.startsWith(s))))return c}
   return null}
 /* разбивает «лекарство 5000 ресторан 2000 тренировка 3000» на отдельные траты */
@@ -1822,7 +1823,7 @@ function smParse(text){const out=[];let ctxD=null;
   for(let seg of segs){let s=' '+seg+' ';const dt=smDate(s);if(dt){ctxD=dt.d;s=s.replace(dt.raw,' ')}
     let tm=null,mm=s.match(/\bв?\s?(\d{1,2})[:](\d{2})\b/);if(mm){tm=pad(+mm[1])+':'+mm[2];s=s.replace(mm[0],' ')}
     const nm=smNum(s);if(!nm||!nm.v){if(!dt)out.push({bad:seg});continue}s=s.replace(nm.raw,' ');
-    const low=s.toLowerCase().replace(/ё/g,'е');let ty=(PROF!=='main'?/(^|\s)(пришл|получил|гонорар|оплатил клиент|клиент|доход|поступ|абонент|консультац)/:/(^|\s)(пришл|получил|зарплат|гонорар|доход|поступ|пополнен|вернул[аи]?\s+мне|кэшбэк|кешбек|аванс|преми)/).test(low)?'i':'e';
+    const low=s.toLowerCase().replace(/ё/g,'е');let ty=(PROF!=='main'?/(^|\s)(пришл|получил|гонорар|оплатил клиент|клиент|доход|поступ|абонент|консультац)/:/(^|\s)(пришл|получил|зарплат|гонорар|доход|поступ|пополнен|вернул[аи]?\s+мне|кэшбэк|кешбек|аванс|преми|заработн)/).test(low)?'i':(typeof F!=='undefined'&&F&&F.t==='i'&&!/(потратил|купил|заплатил|оплатил|расход)/.test(low)?'i':'e');
     const ac=smAcc(low);let it={type:'tx',t:ty,a:Math.round(nm.v),d:ctxD||todayISO};if(tm)it.tm=tm;
     if(/перев[её]л|перекинул|перевод|скинул/.test(low)&&ac.length>=2){const w=' '+low,na=accAl(ac[0]).some(x=>new RegExp('на\\s+'+x).test(w)),[fr,to]=na?[ac[1],ac[0]]:[ac[0],ac[1]];it.t='x';it.acc=fr.id;it.to=to.id;it.c='Перевод'}
     else if(ac.length)it.acc=ac[0].id;

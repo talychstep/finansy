@@ -400,17 +400,18 @@ function cashCard(mode){
   if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
   const J=jarList(),C=L.filter(a=>!isJar(a));
   const row=a=>{const v=accBal(a),h=accHid(a.id);return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">${esc(a.name)}<small>${a.bank&&a.bank!==a.name?esc(a.bank)+' · ':''}сверено ${new Date(a.at).toLocaleDateString('ru-RU')}</small></div><span class="amt ${v<0&&!h?'neg':''}">${h?'•••• ₸':fmt(v)}</span>${eyeB(a.id)}</div>`};
-  const jrow=j=>{const a=j.a,h=accHid(a.id),am=`<span class="amt ${j.bal<0&&!h?'neg':''}">${h?'•••• ₸':fmt(j.bal)}</span>${eyeB(a.id)}`;if(a.pct>0&&!j.items.length)return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">🫙 ${esc(a.name)}<small>${bkL(a)}${a.pct}% с каждого поступления</small></div>${am}</div>`;const ok=j.need<1,pc=j.target?Math.max(3,Math.min(100,j.bal/j.target*100)):100;return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 ${esc(a.name)}<small>${bkL(a)}${j.target?(h?`к ${dmy(j.due)} · ${ok?'✓ хватает':'пока не хватает'}`:`к ${dmy(j.due)} нужно ${fmt(j.target)} · ${ok?'✓ хватает':'не хватает '+fmt(j.need)}`):'ближайших платежей нет'}</small></div>${am}<div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${ok?'var(--good)':'#e8590c'}"></i></div></div>`};
-  if(mode==='jars')return`<div class="card">${resRow()}${J.map(jrow).join('')}${J.length?'':'<p class="empty" style="margin-top:10px">Другие кувшины: создайте счёт и отметьте, какие платежи он копит, или задайте процент с каждого поступления.</p>'}
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Кувшин</button></div></div>`;
-  return`<div class="card">${C.map(row).join('')}
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-accnew>+ Счёт</button></div></div>`;
+  const jrow=j=>{const a=j.a,h=accHid(a.id),am=`<span class="amt ${j.bal<0&&!h?'neg':''}">${h?'•••• ₸':fmt(j.bal)}</span>${eyeB(a.id)}`;if(!j.items.length&&!(a.links||[]).length)return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer"><div class="grow">🫙 ${esc(a.name)}<small>${bkL(a)}${a.pct>0?a.pct+'% с каждого поступления':'кувшин · нажмите, чтобы настроить'}</small></div>${am}</div>`;const ok=j.need<1,pc=j.target?Math.max(3,Math.min(100,j.bal/j.target*100)):100;return`<div class="row" data-acc="${esc(a.id)}" style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 ${esc(a.name)}<small>${bkL(a)}${j.target?(h?`к ${dmy(j.due)} · ${ok?'✓ хватает':'пока не хватает'}`:`к ${dmy(j.due)} нужно ${fmt(j.target)} · ${ok?'✓ хватает':'не хватает '+fmt(j.need)}`):'ближайших платежей нет'}</small></div>${am}<div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${ok?'var(--good)':'#e8590c'}"></i></div></div>`};
+  return`<div class="card">${C.length?C.map(row).join(''):'<p class="empty">Обычных счетов пока нет.</p>'}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-accnew>+ Счёт</button></div></div>
+   <h2 style="margin:18px 2px 8px;font-size:18px">🫙 Кувшины</h2>
+   <div class="card">${resRow()}${J.map(jrow).join('')}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${J.length?'<button class="btn sm primary" data-split>🫙 Разложить поступление</button>':''}<button class="btn sm" data-jarnew>+ Кувшин</button></div></div>`;
 }
 const bkL=a=>a.bank?`<b style="font-weight:600;color:var(--ink)">${esc(a.bank)}</b> · `:'';
 const accHid=id=>(S.settings.hideAcc||[]).includes(id);
 const EYE=h=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${h?'<path d="M4 4l16 16"/>':''}</svg>`;
 const eyeB=id=>{const h=accHid(id);return`<button class="eyeb ${h?'on':''}" data-acchide="${esc(id)}" aria-label="${h?'Показать сумму':'Скрыть сумму'}">${EYE(h)}</button>`};
-const isJar=a=>!!(a&&((a.links&&a.links.length)||a.pct>0));
+const isJar=a=>!!(a&&(a.jar||(a.links&&a.links.length)||a.pct>0));
 const dmy=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7):'';
 const jarFor=id=>id?(accs().find(a=>(a.links||[]).includes(id))||{}).id||'':'';
 function jarNext(id){const cur=ymOf(todayISO),l=S.loans.find(x=>x.id===id),b=l?null:S.bills.find(x=>x.id===id);if(!l&&!b)return null;
@@ -457,10 +458,10 @@ function spSave(){const tot=num($('#spA').value)||0,A=spVals(),lv=A.find(x=>x[0]
   const ym=ymOf(todayISO),L=S.months[ym]||(S.months[ym]=[]),now=Date.now(),tm=new Date().toTimeString().slice(0,5);
   V.forEach(([id,a])=>{if(id==='__res')L.push({id:uidGen(),t:'e',a,c:JAR_IN,d:todayISO,n:'В запас из поступления',ts:now,tm,acc:F.src});else{const j=accs().find(x=>x.id===id);if(j)L.push({id:uidGen(),t:'x',a,c:'Перевод',d:todayISO,n:'В кувшин «'+j.name+'»',ts:now,tm,acc:F.src,to:id})}});
   saveMonth(ym);close();render();toast(V.length?`Разложено по ${V.length} ${V.length===1?'кувшину':'кувшинам'}. Переведите эти суммы и в банке`:'Всё осталось на жизнь')}
-function accForm(id){
-  const a=accs().find(x=>x.id===id),a0=a?NF.format(Math.round(accBal(a))):'';F={accId:id||null,del:false,a0};
+function accForm(id,asJar){
+  const a=accs().find(x=>x.id===id),a0=a?NF.format(Math.round(accBal(a))):'';F={accId:id||null,del:false,a0,asJar:!!asJar||isJar(a)};
   const BK=['Kaspi','Народный','Алатау','Евразийский','Наличные'];
-  open(`<h3><span>⚙️ ${a?'Настройки счёта':'Новый счёт или кувшин'}</span><span class="hb"><button class="btn sm primary" data-do="aS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
+  open(`<h3><span>⚙️ ${a?(F.asJar?'Настройки кувшина':'Настройки счёта'):(F.asJar?'Новый кувшин':'Новый счёт')}</span><span class="hb"><button class="btn sm primary" data-do="aS">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
    <label class="f">Название<input id="aN" maxlength="50" value="${a?esc(a.name):''}" placeholder="Например: Halyk, наличные, Подарки (на дни рождения)"></label>
    <label class="f">Банк, где лежат деньги<input id="aBk" maxlength="30" value="${esc((a&&a.bank)||'')}" placeholder="Например: Kaspi"></label>
    <div class="chips" style="margin-top:-6px">${BK.map(b=>`<button data-bk="${b}" class="${a&&a.bank===b?'on':''}">${b}</button>`).join('')}</div>
@@ -481,15 +482,15 @@ function saveAcc(){
   const L=accs(),v=Math.round(num($('#aA').value)*100)/100;
   const nm=$('#aN').value.trim().replace(/\s+/g,' ').slice(0,50),bk=$('#aBk').value.trim().slice(0,30);
   let a;if(F.accId){a=L.find(x=>x.id===F.accId);if($('#aA').value.trim()!==F.a0){a.a=v;a.at=Date.now()}if(nm)a.name=nm}
-  else{if(!nm){$('#aN').focus();return}a={id:'acc-'+uidGen(),name:nm,a:v,at:Date.now()};L.push(a)}
+  else{if(!nm){$('#aN').focus();return}a={id:'acc-'+uidGen(),name:nm,a:v,at:Date.now()};if(F.asJar)a.jar=true;L.push(a)}
   if(bk)a.bank=bk;else delete a.bank;
   if(F.links){if(F.links.length){a.links=[...F.links];L.forEach(x=>{if(x!==a&&x.links){x.links=x.links.filter(i=>!F.links.includes(i));if(!x.links.length)delete x.links}})}else delete a.links}
   const pv=$('#aPct')?num($('#aPct').value):0;if(pv>0&&pv<=100)a.pct=Math.round(pv*10)/10;else delete a.pct;
   S.settings.accounts=L;delete S.settings.cash;saveSettings();close();render();
 }
 function delAcc(){const b=$('#aDel');if(!F.del){F.del=true;b.textContent='Точно удалить?';return}S.settings.accounts=accs().filter(x=>x.id!==F.accId);saveSettings();close();render()}
-const HT={accs:['💳','Счета','#dbeafe'],jars:['🫙','Кувшины','#e0f2e9'],mon:['📈','Доходы и расходы','#fde7d6'],must:['📌','Обязательные платежи','#fee2e2'],where:['🧺','Куда ушли деньги','#fef9c3'],ops:['🧾','Операции','#ede9fe'],ana:['📊','Анализ','#fef3c7'],debts:['💸','Долги','#fde2e2'],pays:['🗓️','Платежи','#dcfce7'],plan:['🎯','План','#e0e7ff']};
-const VT={accs:'Счета',jars:'Кувшины',mon:'Доходы и расходы',must:'Обязательные платежи',where:'Куда ушли деньги',debt:'Общий долг',ops:'Операции',ana:'Анализ',debts:'Долги',pays:'Платежи',plan:'План'};
+const HT={accs:['💳','Счета и кувшины','#dbeafe'],mon:['📈','Доходы и расходы','#fde7d6'],must:['📌','Обязательные платежи','#fee2e2'],where:['🧺','Куда ушли деньги','#fef9c3'],ops:['🧾','Операции','#ede9fe'],ana:['📊','Анализ','#fef3c7'],debts:['💸','Долги','#fde2e2'],pays:['🗓️','Платежи','#dcfce7'],plan:['🎯','План','#e0e7ff']};
+const VT={accs:'Счета и кувшины',jars:'Кувшины',mon:'Доходы и расходы',must:'Обязательные платежи',where:'Куда ушли деньги',debt:'Общий долг',ops:'Операции',ana:'Анализ',debts:'Долги',pays:'Платежи',plan:'План'};
 function homeOrder(){const o=(S.settings.homeOrder||[]).filter(k=>HT[k]);Object.keys(HT).forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 let HEDIT=false;
 const HROWH=innerWidth>=900?118:100;
@@ -642,7 +643,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=66;
+const APPV=67;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1135,7 +1136,7 @@ function drawChart(){
   g+=`<text x="${L}" y="${H-4}" font-size="11" fill="var(--mute)">${lab(0)}</text><text x="${W-8}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--mute)">${lab(n)}</text>`;
   s.innerHTML=g+line(b,'var(--mute)',2)+line(p,'var(--acc)',3);
 }
-const VIEWS={grid:()=>grid(),mon:()=>monthNav()+homeParts().mon,must:()=>monthNav()+homeParts().must,where:()=>monthNav()+homeParts().where,debt:()=>homeParts().debt,accs:()=>accsV(),jars:()=>jarsV(),ops:()=>ops(),ana:()=>ana(),debts:()=>debts(),pays:()=>pays(),plan:()=>plan()};
+const VIEWS={grid:()=>grid(),mon:()=>monthNav()+homeParts().mon,must:()=>monthNav()+homeParts().must,where:()=>monthNav()+homeParts().where,debt:()=>homeParts().debt,accs:()=>accsV(),jars:()=>accsV(),ops:()=>ops(),ana:()=>ana(),debts:()=>debts(),pays:()=>pays(),plan:()=>plan()};
 function render(){
   const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';[['#hideBtn','#hideLbl'],['#hideBtn2','#hideLbl2']].forEach(([b,l])=>{const x=$(b);if(!x)return;x.innerHTML=E;x.setAttribute('aria-label',HIDE?'Показать цифры':'Скрыть цифры');const y=$(l);if(y)y.textContent=HIDE?'Показать цифры':'Скрыть цифры';x.classList.toggle('on',HIDE)})}
   paintHdr();
@@ -1434,6 +1435,7 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-res]')){resForm();return}
   const ac=e.target.closest('[data-acc]');if(ac){accForm(ac.dataset.acc);return}
   if(e.target.closest('[data-accnew]')){accForm();return}
+  if(e.target.closest('[data-jarnew]')){accForm(null,true);return}
   if(e.target.closest('[data-split]')){splitForm();return}
   const tn=e.target.closest('[data-taxnew]');if(tn){taxEdit(null,tn.dataset.taxnew);return}
   const te=e.target.closest('[data-taxed]');if(te){taxEdit(te.dataset.taxed);return}

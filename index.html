@@ -270,6 +270,10 @@ const PFX=PROF==='main'?'fin:':'fin@'+PROF+':';
 const PK=k=>PROF==='main'?k:k+'@'+PROF;
 const PKINDS={firm:'Контора / ТОО',ip:'ИП',npo:'Некоммерческая организация',family:'Семья',other:'Другое'};
 function profList(){let L=[];try{L=JSON.parse(localStorage.getItem('fin-profiles')||'[]')}catch(e){}return[{id:'main',name:'Личное',ic:'👤',kind:'me'},...L.filter(x=>x&&x.id&&x.id!=='main')]}
+function profDiscover(files){try{const L=profList(),m=new Map(L.map(x=>[x.id,x]));let ch=false,gone=[];try{gone=JSON.parse(localStorage.getItem('fin-profdel')||'[]')}catch(e){}
+  if(PROF==='main'&&Array.isArray(S.settings.profiles))S.settings.profiles.forEach(x=>{if(x&&x.id&&x.id!=='main'&&!gone.includes(x.id)){const o=m.get(x.id);if(!o||o.name!==x.name||o.ic!==x.ic){m.set(x.id,{...(o||{}),...x});ch=true}}});
+  (files||[]).forEach(f=>{const mm=/^finansy-data@([\w-]+)\.json$/.exec(f.name||'');if(mm&&!m.has(mm[1])&&!gone.includes(mm[1])){m.set(mm[1],{id:mm[1],name:mm[1].replace(/^./,c=>c.toUpperCase()),ic:'💼',kind:'firm'});ch=true}});
+  if(ch){localStorage.setItem('fin-profiles',JSON.stringify([...m.values()].filter(x=>x.id!=='main')));paintHdr()}}catch(e){}}
 function profSave(L){try{localStorage.setItem('fin-profiles',JSON.stringify(L.filter(x=>x.id!=='main')))}catch(e){}if(PROF==='main'&&typeof S!=='undefined'&&S.settings){S.settings.profiles=L.filter(x=>x.id!=='main');saveSettings()}}
 const profCur=()=>profList().find(x=>x.id===PROF)||profList()[0];
 const BIZDEF={exp:['Аренда офиса','Зарплата владельца','Зарплата сотрудникам','Налоги и взносы','Реклама','Связь и интернет','Программы и подписки','Канцелярия и офис','Госпошлины и нотариус','Транспорт и такси','Банковские комиссии','Обучение','Представительские','Кредиты','Накопления','Другое'],
@@ -644,7 +648,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=71;
+const APPV=72;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1496,7 +1500,7 @@ sh.addEventListener('click',e=>{
   const ppi=e.target.closest('[data-pi]');if(ppi){if(F.pf)F.pf.ic=ppi.dataset.pi;if(F.pe)F.pe.ic=ppi.dataset.pi;sh.querySelectorAll('[data-pi]').forEach(b=>b.classList.toggle('on',b===ppi));return}
   if(e.target.closest('#pfAdd')){profAdd();return}
   if(e.target.closest('#peOk')){const L=profList(),x=L.find(p=>p.id===F.pe.id),nm=$('#peN').value.trim().slice(0,40);if(x){if(nm)x.name=nm;x.ic=F.pe.ic;profSave(L)}paintHdr();profForm();return}
-  if(e.target.closest('#peDel')){const b=e.target.closest('#peDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно убрать?';return}profSave(profList().filter(p=>p.id!==F.pe.id));profForm();return}
+  if(e.target.closest('#peDel')){const b=e.target.closest('#peDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно убрать?';return}try{const g=JSON.parse(localStorage.getItem('fin-profdel')||'[]');g.push(F.pe.id);localStorage.setItem('fin-profdel',JSON.stringify(g))}catch(_){}profSave(profList().filter(p=>p.id!==F.pe.id));profForm();return}
   const pk=e.target.closest('[data-pgpick]');if(pk){pgAdd(pk.dataset.pgpick,PGE[pk.dataset.pgpick]);return}
   if(e.target.closest('#pgOk')){pgAdd($('#pgN').value,F.pgi);return}
   if(e.target.closest('#pgRok')){pgRenSave();return}
@@ -1915,7 +1919,7 @@ async function sync(){
     const main=files.find(f=>f.name===MAIN);
     let doc=toDoc();
     if(main){const rem=await media(main.id);if(rem&&rem.app==='moi-finansy')doc=merge(doc,rem)}
-    fromDoc(doc);
+    fromDoc(doc);profDiscover(files);
     let n=0;
     for(const f of files.filter(f=>INBOXRE.test(f.name)&&!S.inboxDone.includes(f.id)).sort((a,b)=>a.modifiedTime.localeCompare(b.modifiedTime))){
       try{const j=await media(f.id);n+=applyInbox(Array.isArray(j)?j:(j.items||[]))}catch(e){if(e&&e.auth)throw e}

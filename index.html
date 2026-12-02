@@ -538,7 +538,7 @@ function homeParts(){
   const debt=totalDebt(),plan=S.loans.length?sim(S.settings.extra||0,S.settings.strategy,true):null;
   return{mon:`<div class="card"><p class="lbl">Доходы минус расходы за месяц</p><div class="hero ${bal<0?'neg':''}">${bal>0?'+':''}${fmt(bal)}</div>
    <div class="two"><div><p class="lbl">Доходы</p><b class="pos">${fmt(inc)}</b></div><div><p class="lbl">Расходы</p><b>${fmt(exp)}</b></div></div>${jn?`<p class="lbl" style="margin-top:8px">${jn>0?'Отложено в запас':'Взято из запаса'} за месяц: ${fmt(Math.abs(jn))}</p>`:''}</div>`,
-  must:`<div class="card"><h2>Обязательные платежи месяца</h2>${pay.length?`<p class="lbl" style="margin:-4px 0 6px">Всего ${fmt(due)} · осталось оплатить <b style="color:var(--ink)">${fmt(left)}</b></p>`+pay.map(p=>`<div class="row"><div class="grow">${esc(p.name)}<small>${p.day?p.day+' число · ':''}${fmt(p.amt)}</small></div>${p.paid?`<span class="paid">✓ ${fmt(p.paid)}</span>`:`<button class="btn sm" data-${p.k}="${esc(p.id)}">Оплатить</button>`}</div>`).join(''):'<p class="empty">Добавьте кредиты во вкладке «Долги», а алименты, аренду, коммуналку и налоги — во вкладке «Платежи».</p>'}</div>`,
+  must:`<div class="card"><h2>Обязательные платежи месяца</h2>${pay.length?`<p class="lbl" style="margin:-4px 0 6px">Всего ${fmt(due)} · осталось оплатить <b style="color:var(--ink)">${fmt(left)}</b></p>`+pay.map(p=>`<div class="row"><div class="grow">${esc(p.name)}<small>${p.day?p.day+' число · ':''}${fmt(p.amt)}</small></div>${p.paid?`<button class="paid" data-mpe="${p.k}:${esc(p.id)}" style="border:0;background:none;cursor:pointer;font:inherit;padding:6px 0 6px 8px" aria-label="Изменить оплату">✓ ${fmt(p.paid)} ✎</button>`:`<button class="btn sm" data-${p.k}="${esc(p.id)}">Оплатить</button>`}</div>`).join(''):'<p class="empty">Добавьте кредиты во вкладке «Долги», а алименты, аренду, коммуналку и налоги — во вкладке «Платежи».</p>'}</div>`,
   where:`<div class="card">${cats.length?`<p class="lbl" style="margin:-4px 0 4px">Нажмите на категорию — покажу, когда и на что потрачено.</p>`+cats.map(([c,v])=>{const L=lims()[c],op=S.pc===c,ct=tx.filter(t=>t.t==='e'&&t.c===c);return`<div class="row" data-pc="${esc(c)}" style="cursor:pointer;flex-wrap:wrap">${icon(c,'sm')}<div class="grow"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c)}</span><span class="amt">${fmt(v)} <small style="display:inline">${L?'из '+fmt(L):Math.round(v/exp*100)+'%'}</small></span></div><div class="bar"><i style="width:${(L?Math.min(100,v/L*100):v/max*100).toFixed(1)}%;${L?'background:'+limCol(v/L):''}"></i></div><small>${ct.length} ${plOp(ct.length)}</small></div><span style="color:var(--mute);font-size:20px;display:inline-block;transform:rotate(${op?90:0}deg);transition:transform .15s">›</span>${op?`<div class="dops" style="flex-basis:100%;padding-left:38px">${ct.sort(txOrd).map(t=>opRow(t).replace(icon(t.c,'sm'),'').replace('>'+esc(t.c)+(t.n||txTime(t)?'<small>':''),'>'+dayLabel(t.d)+(t.n||txTime(t)?'<small>':''))).join('')}</div>`:''}</div>`}).join(''):'<p class="empty">Пока нет расходов за этот месяц. Нажмите «+», чтобы записать первый.</p>'}</div>`,
   debt:`<div class="card"><p class="lbl">Общий долг</p><div class="hero" style="font-size:clamp(28px,8vw,36px)">${fmt(debt)}</div>
    ${taxOweAll(S.cur.slice(0,4))?`<p class="lbl" style="margin-top:6px">Плюс долг по налогам: <b class="neg">${fmt(taxOweAll(S.cur.slice(0,4)))}</b></p>`:''}
@@ -644,7 +644,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=68;
+const APPV=69;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1318,6 +1318,13 @@ function delBill(){
   S.del[F.billId]=Date.now();saveDel();S.bills=S.bills.filter(x=>x.id!==F.billId);saveBills();close();render();
 }
 function payBill(id){const b=S.bills.find(x=>x.id===id);if(b)txForm({t:'e',c:b.cat,bill:id,a:b.amount||'',bym:ymOf(todayISO)})}
+function mustEdit(k,id){const ym=S.cur,L=txOf(ym).filter(t=>k==='pay'?t.loan===id:t.bill===id),B=allTx().filter(t=>k!=='pay'&&t.bill===id&&t.bym===ym&&ymOf(t.d)!==ym),T=[...L,...B.filter(b=>!L.includes(b))].sort(txOrd);
+  const nm=(k==='pay'?S.loans.find(x=>x.id===id):S.bills.find(x=>x.id===id)||{}).name||'';
+  if(T.length===1){txForm({id:T[0].id});return}
+  open(`<h3><span>${esc(nm)}</span><button class="x" aria-label="Закрыть">×</button></h3><p class="lbl" style="margin:0 0 8px">Оплаты за ${MN[mOf(ym)-1].toLowerCase()}. Нажмите на оплату, чтобы исправить сумму или удалить.</p>
+   <div class="card" style="padding:4px 12px">${T.map(t=>`<div class="row" data-me="${esc(t.id)}" style="cursor:pointer"><div class="grow">${dayLabel(t.d)}${t.n?`<small>${esc(t.n)}</small>`:''}</div><span class="amt">${fmt(t.a)} ✎</span></div>`).join('')}</div>
+   <button class="btn" id="meAdd" style="width:100%;margin-top:10px">+ Доплатить</button>`);
+  sh.querySelectorAll('[data-me]').forEach(r=>r.onclick=()=>txForm({id:r.dataset.me}));$('#meAdd').onclick=()=>k==='pay'?payForm(id):payBill(id)}
 function mustList(){const ym=ymOf(todayISO),tx=txOf(ym);return[...S.loans.filter(l=>l.payment>0&&l.balance>0).map(l=>({k:'pay',id:l.id,name:l.name,day:l.day,amt:Math.min(l.payment,l.balance),paid:tx.filter(t=>t.loan===l.id).reduce((s,t)=>s+t.a,0)})),
   ...S.bills.filter(b=>isDue(b,ym)).map(b=>({k:'paybill',id:b.id,name:b.name,day:b.day,amt:b.amount||0,paid:paidFor(b,ym)}))].sort((a,b)=>(!!a.paid-!!b.paid)||((a.day||99)-(b.day||99)))}
 function addChooser(){const two=accs().length>1;
@@ -1434,6 +1441,7 @@ $('#view').addEventListener('click',e=>{
   const lm=e.target.closest('[data-lim]');if(lm){limitForm(lm.dataset.lim);return}
   if(e.target.closest('[data-limnew]')){limitForm();return}
   const m=e.target.closest('[data-m]');if(m){S.cur=shiftYm(S.cur,+m.dataset.m);S.pd=S.pc=S.ps=null;render();return}
+  const me=e.target.closest('[data-mpe]');if(me){const[k,id]=me.dataset.mpe.split(':');mustEdit(k,id);return}
   const p=e.target.closest('[data-pay]');if(p){payForm(p.dataset.pay);return}
   if(e.target.closest('[data-tips]')){tipsSheet();return}
   if(e.target.closest('[data-tiphide]')){S.settings.tipHide=ymOf(todayISO);saveSettings();render();return}

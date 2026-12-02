@@ -395,7 +395,7 @@ function jarGoalForm(){
 function accs(){const st=S.settings;if((!st.accounts||!st.accounts.length)&&st.cash&&st.cash.at!=null)st.accounts=[{id:'kaspi',name:'Kaspi',a:st.cash.a,at:st.cash.at}];return st.accounts||[]}
 const defAcc=()=>(accs()[0]||{}).id||'';
 const isoOf=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
-function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filter(t=>(t.ts||0)>a.at&&t.d>=aiso).reduce((s,t)=>{const fr=t.acc||first;if(t.t==='x')return s+(fr===a.id?-t.a:0)+(t.to===a.id?t.a:0);return fr===a.id?s+(t.t==='i'?t.a:-t.a):s},0)}
+function accBal(a){const first=defAcc(),aiso=isoOf(a.at);return a.a+allTx().filter(t=>(t.ts||0)>a.at&&t.d>=aiso).reduce((s,t)=>{if(t.acc==='-')return s;const fr=t.acc||first;if(t.t==='x')return s+(fr===a.id?-t.a:0)+(t.to===a.id?t.a:0);return fr===a.id?s+(t.t==='i'?t.a:-t.a):s},0)}
 function cashCard(mode){
   const L=accs();
   if(!L.length)return`<div class="card"><h2>Деньги сейчас</h2><p class="empty">Укажите, сколько денег у вас на каждой карте и наличными. Дальше приложение само будет пересчитывать по вашим доходам и расходам.</p><button class="btn primary" data-accnew style="width:100%;margin-top:10px">Добавить счёт</button></div>`;
@@ -644,7 +644,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=69;
+const APPV=70;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1160,7 +1160,7 @@ let F=null;
 function findTx(id){for(const ym in S.months){const t=S.months[ym].find(x=>x.id===id);if(t)return{t,ym}}return null}
 function txForm(opts={}){
   const ed=opts.id?findTx(opts.id):null,t=ed?ed.t:null;
-  F={id:t?.id||null,ym:ed?.ym||null,t:t?.t||opts.t||'e',c:t?.c||opts.c||'',loan:t?.loan||opts.loan||'',bill:t?.bill||opts.bill||'',bym:t?.bym||opts.bym||'',p:t?.p??null,acc:t?.acc||jarFor(opts.loan||opts.bill)||defAcc(),to:t?.to||'',del:false};if(!F.to)F.to=(accs().find(a=>a.id!==F.acc)||{}).id||'';
+  F={id:t?.id||null,ym:ed?.ym||null,t:t?.t||opts.t||'e',c:t?.c||opts.c||'',loan:t?.loan||opts.loan||'',bill:t?.bill||opts.bill||'',bym:t?.bym||opts.bym||'',p:t?.p??null,acc:t?.acc||(opts.bill?((accs().find(a=>!isJar(a))||{}).id||defAcc()):jarFor(opts.loan)||defAcc()),to:t?.to||'',del:false};if(!F.to)F.to=(accs().find(a=>a.id!==F.acc)||{}).id||'';
   const l=S.loans.find(x=>x.id===F.loan);
   const a=t?t.a:(opts.a||''),pp=t?.p??(l?Math.max(0,(opts.a||0)-l.balance*(l.rate||0)/1200):'');
   const bl=S.bills.find(b=>b.id===F.bill);
@@ -1228,13 +1228,17 @@ function cmAdd(){const nm=$('#cmN').value.trim().slice(0,40);if(!nm){$('#cmN').f
   if(!S.settings[k].includes(nm)){const L=S.settings[k];S.settings[k]=[...L.filter(x=>x!=='Другое'),nm,...(L.includes('Другое')?['Другое']:[])]}
   if(!EM[nm]&&!LIBE[nm]&&!LIBI[nm])S.settings.catIcons={...(S.settings.catIcons||{}),[nm]:F.cm.ic};F.cm.draft.newc=nm;saveSettings();catMan(F.cm.draft,k)}
 function cmDone(){const d=F.cm.draft;if(F.cm.k===(d.t==='i'?'inc':'exp')&&d.newc)d.c=d.newc;txForm(d.id?{id:d.id,draft:d}:{draft:d})}
+function paintAcc(){const X=F.t==='x';
+  const ch=(k,cur)=>`<div class="chips">${accs().map(a=>`<button data-${k}="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}</div>`;
+  const chN=cur=>`<div class="chips">${accs().map(a=>`<button data-facc="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}<button data-facc="-" class="${cur==='-'?'on':''}">🚫 Не списывать</button></div>`;
+  $('#fAcc').innerHTML=X?(accs().length>1?`<p class="lbl" style="margin:0 0 6px">Откуда</p>${ch('facc',F.acc)}<p class="lbl" style="margin:0 0 6px">Куда</p>${ch('fto',F.to)}`:''):accs().length?`<p class="lbl" style="margin:0 0 6px">${F.t==='i'?'На какой счёт пришли деньги':'С какого счёта списать'}</p>${chN(F.acc)}${F.acc==='-'?'<p class="lbl" style="margin:-4px 0 10px">Сумма запишется в расходы, но ни с одного счёта не спишется.</p>':''}`:'';
+}
 function paintForm(){
   sh.querySelectorAll('[data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===F.t));
   const X=F.t==='x',cats=X?[]:F.t==='e'?S.settings.exp:S.settings.inc;
   if(!X&&!cats.includes(F.c))F.c=F.t==='e'&&F.loan?'Кредиты':'';
   $('#fC').style.display=X?'none':'';
-  const ch=(k,cur)=>`<div class="chips">${accs().map(a=>`<button data-${k}="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}</div>`;
-  $('#fAcc').innerHTML=accs().length>1?(X?`<p class="lbl" style="margin:0 0 6px">Откуда</p>${ch('facc',F.acc)}<p class="lbl" style="margin:0 0 6px">Куда</p>${ch('fto',F.to)}`:`<p class="lbl" style="margin:0 0 6px">Счёт</p>${ch('facc',F.acc)}`):'';
+  paintAcc();
   if(F.c&&$('#fErr')){$('#fErr').textContent='';$('#fC').classList.remove('need')}
   $('#fC').innerHTML=cats.map(c=>`<button data-fc="${esc(c)}" class="${c===F.c?'on':''}">${catEm(c)} ${esc(c)}</button>`).join('')+(X?'':`<button data-catman class="addc">＋ Категории</button>`);
   const showL=F.t==='e'&&F.c==='Кредиты'&&S.loans.length;
@@ -1513,7 +1517,7 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#limS'))return saveLimit();
   if(e.target.closest('#limD'))return saveLimit(true);
   const fto=e.target.closest('[data-fto]');if(fto){F.to=fto.dataset.fto;sh.querySelectorAll('[data-fto]').forEach(b=>b.classList.toggle('on',b.dataset.fto===F.to));return}
-  const ach=e.target.closest('[data-facc]');if(ach){F.acc=ach.dataset.facc;sh.querySelectorAll('[data-facc]').forEach(b=>b.classList.toggle('on',b.dataset.facc===F.acc));return}
+  const ach=e.target.closest('[data-facc]');if(ach){F.acc=ach.dataset.facc;if(F.t==='x'&&F.acc==='-')F.acc=defAcc();paintAcc();return}
   if(e.target.closest('#jgS')){const v=Math.round(num($('#jgA').value));if(v>0){S.settings.jarGoal=v;saveSettings()}close();render();return}
   if(e.target.closest('#tFull')){$('#tP').value=$('#tC').value;return}
   if(e.target.closest('#bDel'))return delBill();

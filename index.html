@@ -525,7 +525,7 @@ const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
  document.addEventListener('mouseup',finish);
  addEventListener('resize',()=>{if(S.tab==='grid'&&!drag)render()});
  document.addEventListener('contextmenu',e=>{if(e.target.closest('.hic'))e.preventDefault()});
- document.addEventListener('click',e=>{const ic=e.target.closest('.hic');if(ic&&S.tab==='grid'){e.preventDefault();e.stopPropagation();if(sup||HEDIT)return;const hk=ic.dataset.hk,QT={exp:'e',inc:'i',tr:'x'};if(QT[hk]){if(hk==='tr'&&accs().length<2){S.tab='accs';render();toast('Для перевода нужно минимум 2 счёта');return}txForm({t:QT[hk],fixT:true});return}S.tab=hk;render();scrollTo(0,0);return}
+ document.addEventListener('click',e=>{const ic=e.target.closest('.hic');if(ic&&S.tab==='grid'){e.preventDefault();e.stopPropagation();if(sup||HEDIT)return;const hk=ic.dataset.hk,QT={exp:'e',inc:'i',tr:'x'};if(QT[hk]){if(hk==='tr'&&accs().length<1){S.tab='accs';render();toast('Для перевода нужно минимум 2 счёта');return}txForm({t:QT[hk],fixT:true});return}S.tab=hk;render();scrollTo(0,0);return}
    if(e.target.closest('[data-hdone]')){HEDIT=false;render();return}
    const g=e.target.closest('[data-go]');if(g){e.preventDefault();e.stopPropagation();HEDIT=false;S.tab=g.dataset.go;render();scrollTo(0,0)}},true)}
 function homeParts(){
@@ -644,7 +644,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=70;
+const APPV=71;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1229,9 +1229,9 @@ function cmAdd(){const nm=$('#cmN').value.trim().slice(0,40);if(!nm){$('#cmN').f
   if(!EM[nm]&&!LIBE[nm]&&!LIBI[nm])S.settings.catIcons={...(S.settings.catIcons||{}),[nm]:F.cm.ic};F.cm.draft.newc=nm;saveSettings();catMan(F.cm.draft,k)}
 function cmDone(){const d=F.cm.draft;if(F.cm.k===(d.t==='i'?'inc':'exp')&&d.newc)d.c=d.newc;txForm(d.id?{id:d.id,draft:d}:{draft:d})}
 function paintAcc(){const X=F.t==='x';
-  const ch=(k,cur)=>`<div class="chips">${accs().map(a=>`<button data-${k}="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}</div>`;
+  const ch=(k,cur)=>`<div class="chips">${accs().map(a=>`<button data-${k}="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}<button data-${k}="__res" class="${cur==='__res'?'on':''}">🫙 Запас</button></div>`;
   const chN=cur=>`<div class="chips">${accs().map(a=>`<button data-facc="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}<button data-facc="-" class="${cur==='-'?'on':''}">🚫 Не списывать</button></div>`;
-  $('#fAcc').innerHTML=X?(accs().length>1?`<p class="lbl" style="margin:0 0 6px">Откуда</p>${ch('facc',F.acc)}<p class="lbl" style="margin:0 0 6px">Куда</p>${ch('fto',F.to)}`:''):accs().length?`<p class="lbl" style="margin:0 0 6px">${F.t==='i'?'На какой счёт пришли деньги':'С какого счёта списать'}</p>${chN(F.acc)}${F.acc==='-'?'<p class="lbl" style="margin:-4px 0 10px">Сумма запишется в расходы, но ни с одного счёта не спишется.</p>':''}`:'';
+  $('#fAcc').innerHTML=X?(accs().length>=1?`<p class="lbl" style="margin:0 0 6px">Откуда</p>${ch('facc',F.acc)}<p class="lbl" style="margin:0 0 6px">Куда</p>${ch('fto',F.to)}`:''):accs().length?`<p class="lbl" style="margin:0 0 6px">${F.t==='i'?'На какой счёт пришли деньги':'С какого счёта списать'}</p>${chN(F.acc)}${F.acc==='-'?'<p class="lbl" style="margin:-4px 0 10px">Сумма запишется в расходы, но ни с одного счёта не спишется.</p>':''}`:'';
 }
 function paintForm(){
   sh.querySelectorAll('[data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===F.t));
@@ -1258,6 +1258,7 @@ function saveTx0(){
   let touched=false;
   let old=null;
   if(F.id){const o=findTx(F.id);if(o){old=o.t;if(o.t.loan&&o.t.p){applyP(o.t.loan,o.t.p,1);touched=true}S.months[o.ym]=S.months[o.ym].filter(x=>x.id!==F.id);saveMonth(o.ym)}}
+  if(F.t==='x'&&(F.to==='__res'||F.acc==='__res')){const intoRes=F.to==='__res';if(intoRes){F.t='e';F.c=JAR_IN;F.to=''}else{F.t='i';F.c=JAR_OUT;F.acc=F.to;F.to='';if(!S.settings.inc.includes(JAR_OUT)){addCat(JAR_OUT,'inc');saveSettings()}}}
   const tx={id:F.id||uidGen(),t:F.t,a,c:F.t==='x'?'Перевод':F.c,d,n:$('#fN').value.trim(),ts:old&&old.ts?old.ts:Date.now()};if(old){tx.u=Date.now();if(old.src)tx.src=old.src}if(F.acc)tx.acc=F.acc;if(F.t==='x')tx.to=F.to;
   const tmv=($('#fTm')?.value||'').slice(0,5);if(/^\d\d:\d\d$/.test(tmv))tx.tm=tmv;
   if(loan){tx.loan=loan;tx.p=p;applyP(loan,p,-1);touched=true}
@@ -1331,7 +1332,7 @@ function mustEdit(k,id){const ym=S.cur,L=txOf(ym).filter(t=>k==='pay'?t.loan===i
   sh.querySelectorAll('[data-me]').forEach(r=>r.onclick=()=>txForm({id:r.dataset.me}));$('#meAdd').onclick=()=>k==='pay'?payForm(id):payBill(id)}
 function mustList(){const ym=ymOf(todayISO),tx=txOf(ym);return[...S.loans.filter(l=>l.payment>0&&l.balance>0).map(l=>({k:'pay',id:l.id,name:l.name,day:l.day,amt:Math.min(l.payment,l.balance),paid:tx.filter(t=>t.loan===l.id).reduce((s,t)=>s+t.a,0)})),
   ...S.bills.filter(b=>isDue(b,ym)).map(b=>({k:'paybill',id:b.id,name:b.name,day:b.day,amt:b.amount||0,paid:paidFor(b,ym)}))].sort((a,b)=>(!!a.paid-!!b.paid)||((a.day||99)-(b.day||99)))}
-function addChooser(){const two=accs().length>1;
+function addChooser(){const two=accs().length>=1;
   open(`<h3><span>Что записать?</span><button class="x" aria-label="Закрыть">×</button></h3>
    <div class="addch"><button data-addt="e"><span>🛒</span><b>Расход</b><small>покупки, платежи, кредиты</small></button>
    <button data-addt="i"><span>💰</span><b>Доход</b><small>зарплата, гонорар, возврат</small></button>

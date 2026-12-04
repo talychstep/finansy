@@ -451,9 +451,9 @@ function spPaint(){const tot=num($('#spA').value)||0,J=jarList(),lf=Math.min(tot
   const res=hasP?Math.max(0,Math.round(left)):Math.max(0,Math.min(left,Math.round(tot*(S.settings.jarPct??10)/100)));
   $('#spRows').innerHTML=`<div class="row"><div class="grow">🍞 Сначала на еду и жизнь<small>до следующего поступления, остаётся на карте</small></div><input class="spIn" data-spj="__life" inputmode="decimal" value="${lf?NF.format(lf):''}" placeholder="0" ${SPIN}></div>`+R.map(([j,g])=>`<div class="row"><div class="grow">🫙 ${esc(j.a.name)}<small>${j.target?`к ${dmy(j.due)}: нужно ${fmt(j.target)}, есть ${fmt(Math.max(0,j.bal))}`:j.a.pct>0?j.a.pct+'% от поступления':'платежей пока нет'}</small></div><input class="spIn" data-spj="${esc(j.a.id)}" inputmode="decimal" value="${g?NF.format(g):''}" placeholder="0" ${SPIN}></div>`).join('')+(`<div class="row"><div class="grow">🫙 Запас<small>${hasP?'остаток после еды, процентов и платежей':'подушка на крайний случай'} · есть ${fmt(Math.max(0,jarBal()))}</small></div><input class="spIn" data-spj="__res" inputmode="decimal" value="${res?NF.format(res):''}" placeholder="0" ${SPIN}></div>`);
   const pc=$('#spPct');if(pc)pc.style.display=hasP?'none':'';
-  sh.querySelectorAll('.spIn').forEach(i=>i.oninput=spLife);spLife()}
+  F.resMan=false;sh.querySelectorAll('.spIn').forEach(i=>i.oninput=i.dataset.spj==='__res'?()=>{F.resMan=true;spLife()}:spLife);spLife()}
 function spVals(){return[...sh.querySelectorAll('.spIn')].map(i=>[i.dataset.spj,Math.round(num(i.value)*100)/100||0])}
-function spLife(){const tot=num($('#spA').value)||0,V=spVals(),used=V.filter(x=>x[0]!=='__life').reduce((s,x)=>s+x[1],0),life=tot-used,src=accs().find(a=>a.id===F.src);
+function spLife(){{const ri=sh.querySelector('.spIn[data-spj="__res"]');if(ri&&!F.resMan){const t0=num($('#spA').value)||0,o=spVals().filter(x=>x[0]!=='__res').reduce((s,x)=>s+x[1],0),r=Math.max(0,Math.round(t0-o));ri.value=r?NF.format(r):''}}const tot=num($('#spA').value)||0,V=spVals(),used=V.filter(x=>x[0]!=='__life').reduce((s,x)=>s+x[1],0),life=tot-used,src=accs().find(a=>a.id===F.src);
   $('#spLife').textContent=fmt(life);$('#spLife').classList.toggle('neg',life<0);$('#spSrcN').textContent=src?'остаётся на '+src.name:'';
   const short=jarList().filter(j=>j.items.length).reduce((s,j)=>s+j.need,0)-V.filter(x=>x[0][0]!=='_').reduce((s,x)=>s+x[1],0);
   $('#spHint').innerHTML=life<0?'<span style="color:#e8590c">Разложено больше, чем пришло.</span>':short>=1?`До полных кувшинов не хватает ещё ${fmt(short)} — доложите со следующего поступления.`:'Все кувшины на ближайшие платежи заполнены ✓'}
@@ -648,7 +648,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=76;
+const APPV=77;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

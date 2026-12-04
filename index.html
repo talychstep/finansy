@@ -368,7 +368,7 @@ const catEm=c=>EM[c]||LIBE[c]||LIBI[c]||((S.settings.catIcons||{})[c])||esc(Stri
 const icon=(c,cls='')=>`<span class="ic ${cls}" style="background:color-mix(in srgb,${catCol(c)} 18%,transparent)">${catEm(c)}</span>`;
 const accNm=id=>(accs().find(a=>a.id===id)||{}).name||'—';
 const lims=()=>S.settings.limits||{};
-const jarBal=()=>allTx().reduce((s,t)=>s+(t.t==='e'&&t.c===JAR_IN?t.a:t.t==='i'&&t.c===JAR_OUT?-t.a:0),0);
+const jarRaw=()=>allTx().reduce((s,t)=>s+(t.t==='e'&&t.c===JAR_IN?t.a:t.t==='i'&&t.c===JAR_OUT?-t.a:0),0),jarBal=()=>jarRaw()+(num(S.settings.resAdj)||0);
 const jarGoal=()=>+S.settings.jarGoal||1000000;
 function jarCard(){
   const b=jarBal(),g=jarGoal(),pc=Math.max(0,Math.min(100,b/g*100)),inc=txOf(S.cur).filter(t=>t.t==='i'&&t.c!==JAR_OUT).reduce((s,t)=>s+t.a,0);
@@ -382,11 +382,14 @@ function resRow(){const b=jarBal(),g=jarGoal(),h=accHid('__res'),ok=b>=g,pc=Math
   return`<div class="row" data-res style="cursor:pointer;flex-wrap:wrap"><div class="grow">🫙 Запас<small>${bk?`<b style="font-weight:600;color:var(--ink)">${esc(bk)}</b> · `:''}${h?'неприкосновенный':`цель ${fmt(g)} · ${ok?'✓ собрано':'собрано '+Math.round(b/g*100)+'%'}`}</small></div><span class="amt ${b<0&&!h?'neg':''}">${h?'•••• ₸':fmt(b)}</span>${eyeB('__res')}<div style="flex-basis:100%;height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:var(--good)"></i></div></div>`}
 function resForm(){const BK=['Kaspi','Народный','Алатау','Евразийский','Наличные'],bk=S.settings.resBank||'';
   open(`<h3><span>⚙️ Запас</span><span class="hb"><button class="btn sm primary" id="rsOk">Сохранить</button><button class="x" aria-label="Закрыть">×</button></span></h3>
+   <label class="f">Сейчас в запасе, ₸<input id="rBal" inputmode="decimal" value="${NF.format(Math.round(jarBal()*100)/100)}" placeholder="0"></label>
+   <p class="lbl" style="margin:-6px 0 12px">Впишите, сколько реально лежит в запасе в банке, — приложение поправит остаток.</p>
    <label class="f">Банк, где лежат деньги<input id="rBk" maxlength="30" value="${esc(bk)}" placeholder="Например: Kaspi"></label>
    <div class="chips" style="margin-top:-6px">${BK.map(b=>`<button data-rbk="${b}" class="${bk===b?'on':''}">${b}</button>`).join('')}</div>
    ${jarCard()}`);
   sh.querySelectorAll('[data-rbk]').forEach(b=>b.onclick=()=>{$('#rBk').value=b.dataset.rbk;sh.querySelectorAll('[data-rbk]').forEach(x=>x.classList.toggle('on',x===b))});
-  const sv=()=>{const v=$('#rBk').value.trim().slice(0,30);if(v)S.settings.resBank=v;else delete S.settings.resBank;saveSettings()};
+  const b0=$('#rBal').value;const sv=()=>{const v=$('#rBk').value.trim().slice(0,30);if(v)S.settings.resBank=v;else delete S.settings.resBank;
+    const nb=$('#rBal').value;if(nb!==b0){const want=Math.round((num(nb)||0)*100)/100,adj=Math.round((want-jarRaw())*100)/100;if(adj)S.settings.resAdj=adj;else delete S.settings.resAdj}saveSettings()};
   $('#rsOk').onclick=()=>{sv();close();render()};
   sh.querySelectorAll('[data-jar]').forEach(b=>b.onclick=e=>{e.stopPropagation();sv();const out=b.dataset.jar==='out';if(out&&!S.settings.inc.includes(JAR_OUT)){addCat(JAR_OUT,'inc');saveSettings()}close();txForm({t:out?'i':'e',c:out?JAR_OUT:JAR_IN})});
   sh.querySelectorAll('[data-jargoal]').forEach(b=>b.onclick=e=>{e.stopPropagation();sv();jarGoalForm()})}
@@ -648,7 +651,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=77;
+const APPV=78;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

@@ -445,8 +445,8 @@ function splitForm(amt,src){const J=jarList();if(!J.length){toast('Сначал�
 const SPIN='style="width:104px;text-align:right;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)"';
 function spPaint(){const tot=num($('#spA').value)||0,J=jarList(),lf=Math.min(tot,S.settings.jarLife??30000);let left=tot-lf;
   const Q=[];J.forEach(j=>{let have=Math.max(0,j.bal);[...j.items].sort((x,y)=>x.d<y.d?-1:1).forEach(it=>{const c=Math.min(have,it.amt);have-=c;if(it.amt-c>=1)Q.push({j:j.a.id,d:it.d,amt:it.amt-c})})});
-  const G={};Q.sort((x,y)=>x.d<y.d?-1:1).forEach(q=>{const g=Math.max(0,Math.min(left,Math.round(q.amt)));left-=g;G[q.j]=(G[q.j]||0)+g});
-  J.filter(j=>j.a.pct>0).forEach(j=>{const g=Math.max(0,Math.min(left,Math.round(tot*j.a.pct/100)));left-=g;G[j.a.id]=(G[j.a.id]||0)+g});
+  const G={};J.filter(j=>j.a.pct>0).forEach(j=>{const g=Math.max(0,Math.min(left,Math.round(tot*j.a.pct/100)));left-=g;G[j.a.id]=(G[j.a.id]||0)+g});
+  Q.sort((x,y)=>x.d<y.d?-1:1).forEach(q=>{const g=Math.max(0,Math.min(left,Math.round(q.amt)));left-=g;G[q.j]=(G[q.j]||0)+g});
   const R=J.map(j=>[j,G[j.a.id]||0]),hasP=J.some(j=>j.a.pct>0);
   const res=hasP?0:Math.max(0,Math.min(left,Math.round(tot*(S.settings.jarPct??10)/100)));
   $('#spRows').innerHTML=`<div class="row"><div class="grow">🍞 Сначала на еду и жизнь<small>до следующего поступления, остаётся на карте</small></div><input class="spIn" data-spj="__life" inputmode="decimal" value="${lf?NF.format(lf):''}" placeholder="0" ${SPIN}></div>`+R.map(([j,g])=>`<div class="row"><div class="grow">🫙 ${esc(j.a.name)}<small>${j.target?`к ${dmy(j.due)}: нужно ${fmt(j.target)}, есть ${fmt(Math.max(0,j.bal))}`:j.a.pct>0?j.a.pct+'% от поступления':'платежей пока нет'}</small></div><input class="spIn" data-spj="${esc(j.a.id)}" inputmode="decimal" value="${g?NF.format(g):''}" placeholder="0" ${SPIN}></div>`).join('')+(hasP?'':`<div class="row"><div class="grow">🛟 Запас<small>подушка на крайний случай</small></div><input class="spIn" data-spj="__res" inputmode="decimal" value="${res?NF.format(res):''}" placeholder="0" ${SPIN}></div>`);
@@ -648,7 +648,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=74;
+const APPV=75;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

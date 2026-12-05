@@ -225,6 +225,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:9px 4px;b
 .cat-x{border:0;background:none;color:var(--acc);font-size:20px;width:40px;height:40px;cursor:pointer}
 textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);padding:8px}
 @media(prefers-reduced-motion:no-preference){.ov.open .sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+.ppr{padding:12px 0;border-top:1px solid var(--line)}.ppr p{margin:4px 0 0}.pph{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.ppbest{background:var(--soft);border-radius:12px;padding:6px 12px 10px;margin:10px 0 4px}.ppbest p{margin:6px 0 0}.ppmore summary{cursor:pointer;padding:12px 0;border-top:1px solid var(--line);color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
@@ -651,7 +652,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=78;
+const APPV=79;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1109,6 +1110,29 @@ function billCellTap(id,ym){const b=S.bills.find(x=>x.id===id);if(!b)return;cons
     if(f&&c==='paid'){txForm({id:f.id});return}}
   const left=c==='part'?Math.max(0,(b.amount||0)-billPaidYm(b,ym)):b.amount;
   txForm({t:'e',c:b.cat,bill:id,a:left||'',bym:ym})}
+function lnRun(b,r,p){let m=0,i=0;while(b>0.5&&m<600){const x=b*r/1200;if(p<=x+0.01)return{m:Infinity,int:Infinity};b+=x;i+=x;b-=Math.min(p,b);m++}return{m,int:i}}
+function annuity(b,r,n){if(!isFinite(n)||n<=0)return b;if(!r)return b/n;const q=r/1200;return b*q/(1-Math.pow(1+q,-n))}
+function ppInfo(l,X){const r=l.rate||0,b=l.balance,p=l.payment||0,base=lnRun(b,r,p),bi=isFinite(base.int)?base.int:0;
+  if(X>=b-0.5)return{close:true,need:b,free:p,save:bi,money:bi,budget:p};
+  const t=lnRun(b-X,r,p),np=annuity(b-X,r,base.m),pr=isFinite(base.m)?np*base.m-(b-X):0,termM=isFinite(base.m)&&isFinite(t.m)?base.m-t.m:0,saveT=isFinite(t.int)?Math.max(0,bi-t.int):0;
+  return{close:false,termM,saveT,payDown:isFinite(base.m)?Math.max(0,p-np):0,saveP:Math.max(0,bi-pr),money:saveT,budget:isFinite(base.m)?Math.max(0,p-np):0}}
+function ppCard(){const act=S.loans.filter(l=>l.balance>0);if(!act.length)return'';
+  const early=accs().find(a=>/досроч/i.test(a.name)),eb=early?Math.max(0,Math.round(accBal(early))):0;
+  const X=S.settings.ppAmt||(eb>=10000?eb:100000),L=act.map(l=>({l,i:ppInfo(l,X)})).sort((a,b)=>b.i.money-a.i.money||b.i.budget-a.i.budget);
+  const bm=L[0],bb=L.slice().sort((a,b)=>b.i.budget-a.i.budget)[0];
+  let rest=X,cl=[],fr=0;act.slice().sort((a,b)=>(b.payment||0)/b.balance-(a.payment||0)/a.balance).forEach(l=>{if(l.balance<=rest){rest-=l.balance;cl.push(l);fr+=l.payment||0}});
+  const ch=[50000,100000,200000,500000];
+  return`<div class="card"><h2>💡 Что даст досрочка</h2>
+   <label class="f">Сумма досрочного погашения, ₸<input id="ppA" inputmode="numeric" value="${NF.format(X)}"></label>
+   <div class="chips">${ch.map(v=>`<button data-pp="${v}" class="${v===X?'on':''}">${short(v)}</button>`).join('')}${eb?`<button data-pp="${eb}" class="${eb===X?'on':''}">🫙 ${esc(early.name)}: ${short(eb)}</button>`:''}</div>
+   <div class="ppbest">${bm&&bm.i.money>0?`<p>💰 <b>Больше всего сэкономите:</b> «${esc(bm.l.name)}» — ${fmt(bm.i.money)} процентов${bm.i.close?', кредит закроется':''}.</p>`:'<p>💰 Процентов на этой сумме почти не сэкономить: кредиты без переплаты.</p>'}
+    ${bb&&bb.i.budget>0?`<p>🧘 <b>Сильнее всего облегчит месяц:</b> «${esc(bb.l.name)}» — платежи меньше на ${fmt(bb.i.budget)} в месяц.</p>`:''}
+    ${cl.length>1?`<p>✅ <b>На эту сумму можно закрыть сразу ${cl.length}:</b> ${cl.map(l=>esc(l.name)).join(', ')} — минус ${fmt(fr)} платежей каждый месяц.</p>`:''}</div>
+   ${(()=>{const row=({l,i})=>`<div class="ppr"><div class="pph"><b>${esc(l.name)}</b><span class="lbl">${l.rate?String(l.rate).replace('.',','):0}% · остаток ${fmt(l.balance)}</span></div>
+    ${i.close?`<p>✅ Закроете полностью (нужно ${fmt(i.need)}). Платежи меньше на <b>${fmt(i.free)}</b> в месяц${i.save>0?`, не переплатите <b>${fmt(i.save)}</b>`:''}.</p>`
+     :`<p>⏱ Уменьшить срок: ${i.termM>0?`закроется на ${i.termM} мес. раньше`:'закроется чуть раньше'}${i.saveT>=1?`, экономия <b>${fmt(i.saveT)}</b>`:''}</p><p>💸 Уменьшить платёж: на <b>${fmt(i.payDown)}</b> в месяц меньше${i.saveP>0?`, экономия ${fmt(i.saveP)}`:''}</p>`}
+    ${!l.rate?'<p class="lbl">Без процентов: досрочка не экономит деньги, только освобождает платёж.</p>':''}</div>`;return L.slice(0,4).map(row).join('')+(L.length>4?`<details class="ppmore"><summary>Остальные кредиты (${L.length-4})</summary>${L.slice(4).map(row).join('')}</details>`:'')})()}
+   <p class="lbl" style="margin-top:12px">«Уменьшить срок» выгоднее по деньгам, «уменьшить платёж» — легче для месяца. Расчёт примерный, точные цифры покажет банк перед досрочкой.</p></div>`}
 function plan(){
   if(!S.loans.some(l=>l.balance>0))return`<div class="card"><h2>План досрочного погашения</h2><p class="empty">Сначала добавьте кредиты во вкладке «Долги».</p></div>`;
   const ex=S.settings.extra||0,st=S.settings.strategy,b=sim(0,st,false),p=sim(ex,st,true);
@@ -1127,8 +1151,9 @@ function plan(){
    ${!b.stuck&&!p.stuck&&ex>0?`<p style="margin:12px 0 0"><b>Экономия: ${fmt(save)}</b> и ${b.m-p.m} мес. раньше.</p>`:''}
    <div class="fig"><svg id="chart" role="img" aria-label="Остаток долга по месяцам"></svg></div>
    <div class="legend"><span><i style="background:var(--mute)"></i>без досрочки</span><span><i style="background:var(--acc)"></i>с планом</span></div></div>
-  <div class="card"><h2>Порядок погашения</h2><table><thead><tr><th>Кредит</th><th>Ставка</th><th style="text-align:right">Закроется</th></tr></thead><tbody>
-   ${ord.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.rate?String(l.rate).replace('.',','):0}%</td><td class="n">${p.done[l.id]?afterMonths(p.done[l.id]):'—'}</td></tr>`).join('')}</tbody></table>
+  ${ppCard()}
+  <div class="card"><h2>Порядок погашения</h2><p class="lbl" style="margin:-4px 0 10px">Сверху — что закроется раньше. Закрыли кредит — его платёж добавляйте к следующему.</p><table><thead><tr><th>Кредит</th><th>Ставка</th><th style="text-align:right">Платёж</th><th style="text-align:right">Закроется</th></tr></thead><tbody>
+   ${ord.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.rate?String(l.rate).replace('.',','):0}%</td><td class="n">${fmt(l.payment||0)}</td><td class="n">${p.done[l.id]?afterMonths(p.done[l.id]):'—'}</td></tr>`).join('')}</tbody></table>
    ${weak.length?`<p class="note" style="margin:12px 0 0">Платёж не покрывает проценты: ${weak.map(l=>esc(l.name)).join(', ')}. Проверьте ставку и платёж.</p>`:''}
    <p class="lbl" style="margin-top:12px">Когда вносите досрочно, выбирайте в банке «уменьшить срок», а не платёж. Закрыли кредит — его платёж сразу направляйте на следующий по списку. Расчёт примерный: проценты считаются от остатка раз в месяц.</p></div>`;
 }
@@ -1489,11 +1514,13 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('#addBill')){billForm();return}
   const ed=e.target.closest('[data-edit]');if(ed){txForm({id:ed.dataset.edit});return}
   const x=e.target.closest('[data-ex]');if(x){S.settings.extra=+x.dataset.ex;saveSettings();render();return}
+  const pq=e.target.closest('[data-pp]');if(pq){S.settings.ppAmt=+pq.dataset.pp;saveSettings();render();return}
   const st=e.target.closest('[data-st]');if(st){S.settings.strategy=st.dataset.st;saveSettings();render()}
 });
 let exT=null;
 $('#view').addEventListener('input',e=>{
   if(e.target.id==='q'){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}
+  if(e.target.id==='ppA'){clearTimeout(exT);exT=setTimeout(()=>{const v=Math.max(0,Math.round(num(e.target.value)));if(v)S.settings.ppAmt=v;else delete S.settings.ppAmt;saveSettings();render();const el=$('#ppA');el.focus();el.setSelectionRange(el.value.length,el.value.length)},800)}
   if(e.target.id==='extra'){clearTimeout(exT);exT=setTimeout(()=>{S.settings.extra=Math.max(0,Math.round(num(e.target.value)));saveSettings();render();const el=$('#extra');el.focus();el.setSelectionRange(el.value.length,el.value.length)},700)}
 });
 sh.addEventListener('click',e=>{

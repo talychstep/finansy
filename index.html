@@ -367,9 +367,9 @@ const LIBE={"Фастфуд": "🍔", "Доставка еды": "🛵", "Коф
 const ICONS='🛒 🍽️ ☕ 🍔 🚕 🚗 ⛽ 🏠 💡 📱 💊 👕 👟 💄 🎁 🎬 🎮 🎵 📚 🎓 🧒 🐶 ✈️ 🏖️ 🏋️ ⚽ 🛠️ 🧾 💳 🏦 💼 📈 🤝 💍 🎉 💐 🧳 🪑 🧴 ⚡ 🚌 🅿️ 🩺 🦷 🍷 🍫 🌿 ⭐ ❤️ 📦'.split(' ');
 const catEm=c=>EM[c]||LIBE[c]||LIBI[c]||((S.settings.catIcons||{})[c])||esc(String(c||'?').trim().charAt(0).toUpperCase());
 const icon=(c,cls='')=>`<span class="ic ${cls}" style="background:color-mix(in srgb,${catCol(c)} 18%,transparent)">${catEm(c)}</span>`;
-const accNm=id=>(accs().find(a=>a.id===id)||{}).name||'—';
+const accNm=id=>id==='__res'?'🫙 Запас':(accs().find(a=>a.id===id)||{}).name||'—';
 const lims=()=>S.settings.limits||{};
-const jarRaw=()=>allTx().reduce((s,t)=>s+(t.t==='e'&&t.c===JAR_IN?t.a:t.t==='i'&&t.c===JAR_OUT?-t.a:0),0),jarBal=()=>jarRaw()+(num(S.settings.resAdj)||0);
+const jarRaw=()=>allTx().reduce((s,t)=>s+(t.t==='e'&&t.c===JAR_IN?t.a:t.t==='i'&&t.c===JAR_OUT?-t.a:0)+(t.acc==='__res'?(t.t==='e'?-t.a:t.t==='i'?t.a:0):0),0),jarBal=()=>jarRaw()+(num(S.settings.resAdj)||0);
 const jarGoal=()=>+S.settings.jarGoal||1000000;
 function jarCard(){
   const b=jarBal(),g=jarGoal(),pc=Math.max(0,Math.min(100,b/g*100)),inc=txOf(S.cur).filter(t=>t.t==='i'&&t.c!==JAR_OUT).reduce((s,t)=>s+t.a,0);
@@ -652,7 +652,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=79;
+const APPV=80;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1263,7 +1263,7 @@ function cmAdd(){const nm=$('#cmN').value.trim().slice(0,40);if(!nm){$('#cmN').f
 function cmDone(){const d=F.cm.draft;if(F.cm.k===(d.t==='i'?'inc':'exp')&&d.newc)d.c=d.newc;txForm(d.id?{id:d.id,draft:d}:{draft:d})}
 function paintAcc(){const X=F.t==='x';
   const ch=(k,cur)=>`<div class="chips">${accs().map(a=>`<button data-${k}="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}<button data-${k}="__res" class="${cur==='__res'?'on':''}">🫙 Запас</button></div>`;
-  const chN=cur=>`<div class="chips">${accs().map(a=>`<button data-facc="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}<button data-facc="-" class="${cur==='-'?'on':''}">🚫 Не списывать</button></div>`;
+  const chN=cur=>`<div class="chips">${accs().map(a=>`<button data-facc="${esc(a.id)}" class="${a.id===cur?'on':''}">${esc(a.name)}</button>`).join('')}<button data-facc="__res" class="${cur==='__res'?'on':''}">🫙 Запас</button><button data-facc="-" class="${cur==='-'?'on':''}">🚫 Не списывать</button></div>`;
   $('#fAcc').innerHTML=X?(accs().length>=1?`<p class="lbl" style="margin:0 0 6px">Откуда</p>${ch('facc',F.acc)}<p class="lbl" style="margin:0 0 6px">Куда</p>${ch('fto',F.to)}`:''):accs().length?`<p class="lbl" style="margin:0 0 6px">${F.t==='i'?'На какой счёт пришли деньги':'С какого счёта списать'}</p>${chN(F.acc)}${F.acc==='-'?'<p class="lbl" style="margin:-4px 0 10px">Сумма запишется в расходы, но ни с одного счёта не спишется.</p>':''}`:'';
 }
 function paintForm(){
@@ -1651,7 +1651,7 @@ function applyInbox(items){
       if(ex){ex.a=num(it.a);ex.at=at;if(it.name)ex.name=String(it.name)}else L.push({id,name:String(it.name||'Kaspi'),a:num(it.a),at});S.settings.accounts=L;delete S.settings.cash;S.settings.u=now;n++}
     else if(it.type==='del'&&it.id){S.del[it.id]=now;n++}
     else if(it.type==='cfg'){const st=S.settings;if(Array.isArray(it.own))st.ownCats=it.own.filter(c=>st.exp.includes(c));if(Array.isArray(it.expFirst)){const f=it.expFirst.filter(c=>st.exp.includes(c));st.exp=[...f,...st.exp.filter(c=>!f.includes(c))]}if(it.catIcons&&typeof it.catIcons==='object')st.catIcons={...(st.catIcons||{}),...it.catIcons};saveSettings();n++}
-    else if(it.type==='jar'&&it.id&&it.name){const L=accs();let ac=findBy(L,it.id);if(!ac){ac={id:String(it.id),name:String(it.name).slice(0,50),a:num(it.a)||0,at:Date.now()+2000};L.push(ac)}else ac.name=String(it.name).slice(0,50);if(it.bank!=null){if(it.bank)ac.bank=String(it.bank).slice(0,30);else delete ac.bank}const ok=(Array.isArray(it.links)?it.links:[]).map(String).filter(i=>S.loans.some(l=>l.id===i)||S.bills.some(b=>b.id===i));if(ok.length)ac.links=ok;else delete ac.links;const pv=num(it.pct);if(pv>0&&pv<=100)ac.pct=pv;else delete ac.pct;if(it.a!=null&&it.setA){ac.a=num(it.a);ac.at=Date.now()+2000}S.settings.accounts=L;delete S.settings.cash;saveSettings();n++}
+    else if(it.type==='jar'&&it.id&&it.name){const L=accs();let ac=findBy(L,it.id);if(!ac){ac={id:String(it.id),name:String(it.name).slice(0,50),a:num(it.a)||0,at:Date.now()+2000};L.push(ac)}else ac.name=String(it.name).slice(0,50);if(it.bank!=null){if(it.bank)ac.bank=String(it.bank).slice(0,30);else delete ac.bank}const ok=(Array.isArray(it.links)?it.links:[]).map(String).filter(i=>S.loans.some(l=>l.id===i)||S.bills.some(b=>b.id===i));if(ok.length)ac.links=ok;else delete ac.links;const pv=num(it.pct);if(pv>0&&pv<=100)ac.pct=pv;else delete ac.pct;if(it.jar)ac.jar=true;if(it.a!=null&&it.setA){ac.a=num(it.a);ac.at=Date.now()+2000}S.settings.accounts=L;delete S.settings.cash;saveSettings();n++}
     else if(it.type==='acc'&&it.id&&it.a!=null){const ac=findBy(accs(),it.id);if(ac){ac.a=Math.round(num(it.a)*100)/100;ac.at=Date.now()+2000;S.settings.accounts=accs();saveSettings();n++}}
     else if(it.type==='profile'&&it.id&&it.name&&PROF==='main'){const L=profList();if(!L.find(x=>x.id===it.id)){L.push({id:String(it.id).replace(/[^\w-]/g,'').slice(0,24),name:String(it.name).slice(0,40),ic:String(it.ic||'🏢'),kind:PKINDS[it.kind]?it.kind:'firm'});profSave(L);n++}}}
   return n;

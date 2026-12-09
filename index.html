@@ -437,9 +437,49 @@ const ORN=col=>svgU(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="
 const ASTANA=(sil,win,dk)=>{let w='';if(dk){const R=[[18,118],[26,128],[34,112],[352,120],[360,132],[368,116],[236,128],[244,138],[52,134],[60,124],[384,126]];w=R.map(([x,y])=>`<rect x="${x}" y="${y}" width="3" height="4" fill="${win}"/>`).join('')}
  return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax meet"><g fill="${sil}"><rect x="10" y="104" width="34" height="66"/><rect x="48" y="118" width="20" height="52"/><path d="M72 170l28-48 28 48z"/><rect x="134" y="126" width="22" height="44"/><rect x="196" y="56" width="8" height="114"/><path d="M186 58l14-14 14 14-14-6z"/><circle cx="200" cy="40" r="11"/><rect x="226" y="112" width="30" height="58"/><path d="M262 170l26-86 26 86z"/><rect x="320" y="120" width="18" height="50"/><rect x="342" y="98" width="34" height="72"/><rect x="380" y="114" width="20" height="56"/><rect x="0" y="164" width="400" height="6"/></g>${w}</svg>`)};
 const STARS=`radial-gradient(1.2px 1.2px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cfe3ff,transparent),radial-gradient(1.4px 1.4px at 70px 150px,#fff,transparent),radial-gradient(1px 1px at 170px 20px,#fff,transparent),radial-gradient(1.2px 1.2px at 150px 170px,#e9d5ff,transparent)`;
+const SV=(body,bg)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">${bg}${body}</svg>`;
+const LG=(id,stops,x2='0',y2='1')=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const RG=(id,stops,cx='50%',cy='40%',r='70%')=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</radialGradient>`;
+const stars=(n,seed,h=420,op=.8)=>{let s='',x=seed;const r=()=>{x=(x*9301+49297)%233280;return x/233280};for(let i=0;i<n;i++){s+=`<circle cx="${(r()*390).toFixed(1)}" cy="${(r()*h).toFixed(1)}" r="${(r()*1.3+.3).toFixed(2)}" fill="#fff" opacity="${(r()*op+.15).toFixed(2)}"/>`}return s};
+function ART_shanyrak(dk){
+  const g=dk?'#d9b44a':'#f6c945',bg=dk?`<defs>${RG('b',[[0,'#1b3a7a'],[.55,'#0c1a3d'],[1,'#050a1a']],'50%','34%','80%')}</defs><rect width="390" height="844" fill="url(#b)"/>${stars(70,7,844,.5)}`:`<defs>${LG('b',[[0,'#2b9be0'],[.6,'#5fb8ea'],[1,'#a9dcf5']])}</defs><rect width="390" height="844" fill="url(#b)"/>`;
+  const cx=195,cy=365;let sp='';for(let a=0;a<360;a+=10){const t=a*Math.PI/180;sp+=`<line x1="${cx+100*Math.cos(t)}" y1="${cy+100*Math.sin(t)}" x2="${cx+280*Math.cos(t)}" y2="${cy+280*Math.sin(t)}"/>`}
+  let k='';for(const d of [-37,0,37]){k+=`<path d="M${cx+d} ${cy-Math.sqrt(86*86-d*d)} Q${cx+d*1.35} ${cy} ${cx+d} ${cy+Math.sqrt(86*86-d*d)}"/><path d="M${cx-Math.sqrt(86*86-d*d)} ${cy+d} Q${cx} ${cy+d*1.35} ${cx+Math.sqrt(86*86-d*d)} ${cy+d}"/>`}
+  return SV(`<g stroke="${g}" fill="none" stroke-linecap="round"><g stroke-width="3" opacity=".35">${sp}</g><circle cx="${cx}" cy="${cy}" r="100" stroke-width="9"/><circle cx="${cx}" cy="${cy}" r="86" stroke-width="4"/><g stroke-width="6">${k}</g></g><circle cx="${cx}" cy="${cy}" r="250" fill="none" stroke="${g}" stroke-width="1.5" opacity=".25"/>`,bg)}
+function ART_akorda(dk){
+  const sky=dk?`<defs>${LG('s',[[0,'#08122e'],[.6,'#1a2b5c'],[1,'#3b2c55']])}</defs><rect width="390" height="844" fill="url(#s)"/>${stars(60,3,380,.7)}<circle cx="320" cy="120" r="26" fill="#f4ecd0" opacity=".9"/>`:`<defs>${LG('s',[[0,'#7cc6f2'],[.6,'#cfe9fb'],[1,'#f6efe2']])}</defs><rect width="390" height="844" fill="url(#s)"/><circle cx="315" cy="125" r="34" fill="#fff6c9" opacity=".9"/>`;
+  const W=dk?'#c9cfdd':'#fbfbf8',S=dk?'#8e97ad':'#d9dde4',D=dk?'#2f6fd6':'#2a7de1',G='#e2b23a',win=dk?'#ffd979':'#9fb4cc';
+  let cols='';for(let x=120;x<=262;x+=14)cols+=`<rect x="${x}" y="398" width="6" height="64" fill="${S}"/>`;
+  let wins='';for(const y of [412,436])for(let x=42;x<=92;x+=14){wins+=`<rect x="${x}" y="${y}" width="6" height="12" fill="${win}"/><rect x="${390-x-6}" y="${y}" width="6" height="12" fill="${win}"/>`}
+  return SV(`<rect x="30" y="398" width="330" height="70" fill="${W}"/>${wins}<rect x="110" y="380" width="170" height="20" fill="${W}"/><rect x="110" y="398" width="170" height="70" fill="${W}"/>${cols}<rect x="150" y="340" width="90" height="42" fill="${W}"/><path d="M150 342 Q195 250 240 342Z" fill="${D}"/><rect x="192" y="232" width="6" height="40" fill="${G}"/><circle cx="195" cy="232" r="7" fill="${G}"/><path d="M186 226 L195 210 L204 226Z" fill="${G}"/><rect x="0" y="468" width="390" height="376" fill="${dk?'#151a2b':'#e9e4d8'}"/><rect x="0" y="468" width="390" height="10" fill="${dk?'#222944':'#d8d1c1'}"/><path d="M0 520 H390" stroke="${dk?'#1e2440':'#ddd5c4'}" stroke-width="2"/>`,sky)}
+function ART_yurt(dk){
+  const sky=dk?`<defs>${LG('s',[[0,'#0b1026'],[.55,'#1d2550'],[1,'#3a2c4a']])}</defs><rect width="390" height="844" fill="url(#s)"/>${stars(110,11,460,.8)}<circle cx="300" cy="140" r="30" fill="#f2ead2"/><circle cx="312" cy="132" r="28" fill="#141a3b" opacity=".0"/>`:`<defs>${LG('s',[[0,'#ffb36b'],[.45,'#ffd9a0'],[1,'#fff1d6']])}</defs><rect width="390" height="844" fill="url(#s)"/><circle cx="290" cy="300" r="48" fill="#fff4cf" opacity=".95"/>`;
+  const h1=dk?'#2a2f55':'#e3a868',h2=dk?'#1b1f3d':'#c98a52',h3=dk?'#11142a':'#a8703f',Y=dk?'#e9e1cf':'#fdf8ee',Yd=dk?'#b9ad94':'#e4d6bb',R='#b3322b';
+  return SV(`<path d="M0 470 Q90 420 190 455 T390 440 V844 H0Z" fill="${h1}"/><path d="M0 520 Q110 480 230 510 T390 500 V844 H0Z" fill="${h2}"/><g transform="translate(40 408) scale(1.6)"><path d="M0 60 V30 Q45 -6 90 30 V60Z" fill="${Y}"/><path d="M0 30 Q45 -6 90 30" stroke="${R}" stroke-width="4" fill="none"/><path d="M0 42 H90" stroke="${R}" stroke-width="3"/><rect x="36" y="34" width="18" height="26" fill="${R}"/><path d="M40 -4 Q45 -10 50 -4" stroke="${Yd}" stroke-width="2" fill="none"/></g><path d="M0 580 Q130 545 250 575 T390 565 V844 H0Z" fill="${h3}"/>`,sky)}
+function ART_burabay(dk){
+  const sky=dk?`<defs>${LG('s',[[0,'#081428'],[.6,'#173052'],[1,'#20425f']])}${LG('w',[[0,'#13304d'],[1,'#0a1a2c']])}</defs><rect width="390" height="844" fill="url(#s)"/>${stars(70,5,360,.7)}`:`<defs>${LG('s',[[0,'#8fd0f5'],[.7,'#d9eefb'],[1,'#eef7fb']])}${LG('w',[[0,'#5fb3d9'],[1,'#2f86b5']])}</defs><rect width="390" height="844" fill="url(#s)"/>`;
+  const m=dk?'#24395a':'#8fb0c9',rk=dk?'#3b4a63':'#9aa3ad',pine=dk?'#0d2219':'#1f5e3f';
+  let pines='';for(const [x,h] of [[8,90],[30,120],[54,100],[300,110],[324,135],[350,105],[372,125]])pines+=`<path d="M${x} 470 L${x+12} ${470-h} L${x+24} 470Z" fill="${pine}"/>`;
+  return SV(`<path d="M0 420 L70 330 L130 380 L200 300 L270 370 L330 320 L390 380 V470 H0Z" fill="${m}"/><rect x="0" y="468" width="390" height="376" fill="url(#w)"/><path d="M178 468 L180 420 Q188 392 202 398 Q214 404 216 430 L222 468Z" fill="${rk}"/><path d="M178 468 L180 516 Q188 540 202 536 Q214 532 216 508 L222 468Z" fill="${rk}" opacity=".35"/>${pines}<g opacity=".25" fill="#fff"><rect x="60" y="500" width="70" height="2"/><rect x="250" y="530" width="90" height="2"/><rect x="120" y="580" width="120" height="2"/></g>`,sky)}
+function ART_mountains(dk){
+  const sky=dk?`<defs>${LG('s',[[0,'#0a0f24'],[.6,'#22285a'],[1,'#4a3466']])}</defs><rect width="390" height="844" fill="url(#s)"/>${stars(90,9,380,.8)}`:`<defs>${LG('s',[[0,'#79b8ef'],[.6,'#cfe5fa'],[1,'#fbe8d6']])}</defs><rect width="390" height="844" fill="url(#s)"/>`;
+  const L=dk?['#39406f','#262b52','#171a36','#0d0f22']:['#a9c1e2','#7e9cc8','#5b78a8','#3f5784'],sn=dk?'#cfd6ee':'#ffffff';
+  return SV(`<path d="M0 470 L60 380 L110 420 L180 300 L250 410 L300 350 L390 440 V844 H0Z" fill="${L[0]}"/><path d="M180 300 L160 332 L172 328 L182 340 L194 326 L203 333Z" fill="${sn}"/><path d="M300 350 L286 372 L297 368 L306 378 L315 366Z" fill="${sn}"/><path d="M0 520 L80 440 L150 500 L230 420 L320 500 L390 460 V844 H0Z" fill="${L[1]}"/><path d="M230 420 L214 442 L226 438 L236 448 L248 436Z" fill="${sn}" opacity=".85"/><path d="M0 580 L110 520 L200 570 L300 525 L390 575 V844 H0Z" fill="${L[2]}"/><path d="M0 640 Q195 600 390 640 V844 H0Z" fill="${L[3]}"/>`,sky)}
+function ART_baiterek(dk){
+  const sky=dk?`<defs>${LG('s',[[0,'#07102a'],[.55,'#1a2754'],[1,'#3d2d52']])}${RG('gl',[[0,'#ffd36a',.55],[1,'#ffd36a',0]],'50%','50%','50%')}</defs><rect width="390" height="844" fill="url(#s)"/>${stars(80,13,500,.7)}`:`<defs>${LG('s',[[0,'#ff9a62'],[.45,'#ffc98f'],[1,'#ffe9c9']])}${RG('gl',[[0,'#fff3b0',.8],[1,'#fff3b0',0]],'50%','50%','50%')}</defs><rect width="390" height="844" fill="url(#s)"/>`;
+  const T=dk?'#e8ecf5':'#ffffff',Tl=dk?'#aab3c8':'#efe7da',G='#e8b53a',gr=dk?'#12162c':'#e9c8a0';
+  let br='';for(let a=185;a<=355;a+=17){const t=a*Math.PI/180;br+=`<path d="M195 304 Q${(195+46*Math.cos(t)).toFixed(1)} 296 ${(195+52*Math.cos(t)).toFixed(1)} ${(250+52*Math.sin(t)).toFixed(1)}" stroke="${T}" stroke-width="4" fill="none" stroke-linecap="round"/>`}
+  return SV(`<circle cx="195" cy="250" r="120" fill="url(#gl)"/>${br}<path d="M188 300 L180 560 H210 L202 300Z" fill="${T}"/><path d="M195 300 L180 560 H195Z" fill="${Tl}"/><circle cx="195" cy="250" r="34" fill="${G}"/><circle cx="185" cy="240" r="10" fill="#fff2b8" opacity=".7"/><rect x="0" y="556" width="390" height="288" fill="${gr}"/><rect x="120" y="552" width="150" height="8" rx="3" fill="${Tl}"/>`,sky)}
 const WP=[
  {id:'none',n:'Обычный',l:()=>'',d:()=>''},
  {id:'aurora',n:'Аврора',anim:1,l:()=>blobs(['56,189,248','168,85,247','16,185,129'],.28,'#eef1f6'),d:()=>blobs(['56,189,248','168,85,247','16,185,129'],.42,'#0b0f1a')},
+ {id:'astana',n:'Астана',l:()=>ASTANA('rgba(40,52,80,.22)','',false)+',linear-gradient(180deg,#cfe6ff 0%,#eef5ff 55%,#fdf2e2 100%)',d:()=>ASTANA('#050912','#fcd34d',true)+',linear-gradient(180deg,#0a1430 0%,#16244a 65%,#2a1f3d 100%)',sz:'min(100%,620px) auto,cover',pos:'center 56%,center'},
+ {id:'shanyrak',n:'Шанырак',l:()=>svgU(ART_shanyrak(false)),d:()=>svgU(ART_shanyrak(true)),sz:'cover',pos:'center'},
+ {id:'akorda',n:'Ак Орда',l:()=>svgU(ART_akorda(false)),d:()=>svgU(ART_akorda(true)),sz:'cover',pos:'center'},
+ {id:'baiterek',n:'Байтерек',l:()=>svgU(ART_baiterek(false)),d:()=>svgU(ART_baiterek(true)),sz:'cover',pos:'center'},
+ {id:'yurt',n:'Юрта в степи',l:()=>svgU(ART_yurt(false)),d:()=>svgU(ART_yurt(true)),sz:'cover',pos:'center'},
+ {id:'burabay',n:'Бурабай',l:()=>svgU(ART_burabay(false)),d:()=>svgU(ART_burabay(true)),sz:'cover',pos:'center'},
+ {id:'mountains',n:'Горы',l:()=>svgU(ART_mountains(false)),d:()=>svgU(ART_mountains(true)),sz:'cover',pos:'center'},
  {id:'ocean',n:'Океан',anim:1,l:()=>blobs(['14,165,233','34,211,238','59,130,246'],.28,'#eaf4fb'),d:()=>blobs(['14,165,233','34,211,238','30,64,175'],.45,'#06101d')},
  {id:'sunset',n:'Закат',anim:1,l:()=>blobs(['251,146,60','244,114,182','124,58,237'],.26,'#fbf1ec'),d:()=>blobs(['251,146,60','236,72,153','124,58,237'],.40,'#170c12')},
  {id:'forest',n:'Лес',anim:1,l:()=>blobs(['34,197,94','132,204,22','15,118,110'],.24,'#eef6ee'),d:()=>blobs(['34,197,94','101,163,13','15,118,110'],.38,'#08130e')},
@@ -449,7 +489,6 @@ const WP=[
  {id:'sand',n:'Пески',anim:1,l:()=>blobs(['245,158,11','252,211,77','214,167,122'],.26,'#faf5ea'),d:()=>blobs(['217,119,6','202,138,4','146,64,14'],.34,'#15100a')},
  {id:'steppe',n:'Степь',l:()=>'radial-gradient(40% 30% at 75% 70%,rgba(253,224,71,.55),transparent 70%),linear-gradient(180deg,#bfe3ff 0%,#e8f3ff 55%,#fdeec4 100%)',d:()=>'radial-gradient(35% 25% at 75% 75%,rgba(251,146,60,.35),transparent 70%),linear-gradient(180deg,#0b1324 0%,#1c2440 60%,#3a2a14 100%)'},
  {id:'night',n:'Ночное небо',l:()=>'linear-gradient(180deg,#dbeafe 0%,#ede9fe 55%,#fde2e4 100%)',d:()=>STARS+',linear-gradient(180deg,#070b1d 0%,#111a3a 60%,#1e1b4b 100%)',sz:'200px 200px,200px 200px,200px 200px,200px 200px,200px 200px,cover',rp:'repeat,repeat,repeat,repeat,repeat,no-repeat'},
- {id:'astana',n:'Астана',l:()=>ASTANA('rgba(40,52,80,.22)','',false)+',linear-gradient(180deg,#cfe6ff 0%,#eef5ff 55%,#fdf2e2 100%)',d:()=>ASTANA('#050912','#fcd34d',true)+',linear-gradient(180deg,#0a1430 0%,#16244a 65%,#2a1f3d 100%)',sz:'min(100%,620px) auto,cover',pos:'center 56%,center'},
  {id:'ornament',n:'Орнамент',l:()=>ORN('rgba(120,90,40,.16)')+',linear-gradient(180deg,#f6f1e7,#efe6d4)',d:()=>ORN('rgba(212,175,55,.16)')+',linear-gradient(180deg,#16120d,#1f1810)',sz:'96px 96px,cover',rp:'repeat,no-repeat'},
  {id:'graphite',n:'Графит',l:()=>'radial-gradient(80% 60% at 30% 10%,#ffffff,transparent 70%),linear-gradient(180deg,#e9ecf0,#d6dbe2)',d:()=>'radial-gradient(70% 50% at 30% 10%,#2c2f36,transparent 70%),linear-gradient(180deg,#141518,#0d0e10)'}];
 let WPK='';
@@ -724,7 +763,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=82;
+const APPV=83;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

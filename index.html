@@ -453,7 +453,7 @@ const WP=[
  {id:'ornament',n:'Орнамент',l:()=>ORN('rgba(120,90,40,.16)')+',linear-gradient(180deg,#f6f1e7,#efe6d4)',d:()=>ORN('rgba(212,175,55,.16)')+',linear-gradient(180deg,#16120d,#1f1810)',sz:'96px 96px,cover',rp:'repeat,no-repeat'},
  {id:'graphite',n:'Графит',l:()=>'radial-gradient(80% 60% at 30% 10%,#ffffff,transparent 70%),linear-gradient(180deg,#e9ecf0,#d6dbe2)',d:()=>'radial-gradient(70% 50% at 30% 10%,#2c2f36,transparent 70%),linear-gradient(180deg,#141518,#0d0e10)'}];
 let WPK='';
-function wpApply(force){let id=S.settings.wp||'none';const dk=isDark();let img=null;if(id==='custom'){try{img=localStorage.getItem('fin-wp-img')}catch(e){}if(!img)id='aurora'}
+function wpApply(force){let id=S.settings.wp&&S.settings.wp!=='none'?S.settings.wp:'aurora';const dk=isDark();let img=null;if(id==='custom'){try{img=localStorage.getItem('fin-wp-img')}catch(e){}if(!img)id='aurora'}
   const key=id+dk+(img?img.length:'');if(key===WPK&&!force)return;WPK=key;
   let el=$('#wp');if(!el){el=document.createElement('div');el.id='wp';document.body.prepend(el)}
   el.className='';el.style.cssText='';let bg='';
@@ -484,10 +484,10 @@ function homeTop(){let h='';
   if(S.settings.fxOn!==false&&fxSel().length){const fx=fxGet();h+=`<div class="fxr">${fxSel().map(c=>`<span><i>${FXN[c]||c}</i>${fx&&fx.r&&fx.r[c]?fxFmt(fx.r[c]):'…'}</span>`).join('')}${fx&&fx.date?`<small>курс на ${dmy(fx.date)}</small>`:''}</div>`}
   if(S.settings.goalOn!==false&&PROF==='main'){const g=goalTxt();if(g)h+=`<div class="goal">${g}</div>`}
   return h}
-function wpForm(){const dk=isDark(),cur=S.settings.wp||'none';let img=null;try{img=localStorage.getItem('fin-wp-img')}catch(e){}
+function wpForm(){const dk=isDark(),cur=S.settings.wp&&S.settings.wp!=='none'?S.settings.wp:'aurora';let img=null;try{img=localStorage.getItem('fin-wp-img')}catch(e){}
   const tile=w=>{const b=dk?w.d():w.l();return`<button data-wp="${w.id}" class="${cur===w.id?'on':''}" style="${b?`background:${b.replace(/"/g,"'")};${w.sz?`background-size:${w.sz};`:'background-size:cover;'}${w.pos?`background-position:${w.pos};`:''}background-repeat:${w.rp||'no-repeat'}`:'background:var(--bg)'}"><span>${w.n}</span></button>`};
   open(`<h3>Фон и главный экран<button class="x" aria-label="Закрыть">×</button></h3>
-   <h2>Обои</h2><div class="wpg">${WP.map(tile).join('')}<label class="wpc ${cur==='custom'?'on':''}" style="${img?`background:url('${img}') center/cover`:''}"><input type="file" id="wpIn" accept="image/*" hidden><span>${img?'Своё фото':'＋ Своё фото'}</span></label></div>
+   <h2>Обои</h2><div class="wpg">${WP.filter(w=>w.id!=='none').map(tile).join('')}<label class="wpc ${cur==='custom'?'on':''}" style="${img?`background:url('${img}') center/cover`:''}"><input type="file" id="wpIn" accept="image/*" hidden><span>${img?'Своё фото':'＋ Своё фото'}</span></label></div>
    <p class="lbl" id="wpOut" style="margin-top:8px">Своё фото хранится только на этом устройстве. Обои подстраиваются под дневной и ночной режим.</p>
    <h2 style="margin-top:20px">На главном экране</h2>
    <label class="tg"><input type="checkbox" id="goalOn" ${S.settings.goalOn!==false?'checked':''}> 🎯 Цель: сколько осталось до свободы от кредитов</label>
@@ -724,7 +724,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=81;
+const APPV=82;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};

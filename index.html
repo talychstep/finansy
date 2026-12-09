@@ -226,6 +226,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:9px 4px;b
 textarea{width:100%;height:140px;font-size:13px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);padding:8px}
 @media(prefers-reduced-motion:no-preference){.ov.open .sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 .ppr{padding:12px 0;border-top:1px solid var(--line)}.ppr p{margin:4px 0 0}.pph{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.ppbest{background:var(--soft);border-radius:12px;padding:6px 12px 10px;margin:10px 0 4px}.ppbest p{margin:6px 0 0}.ppmore summary{cursor:pointer;padding:12px 0;border-top:1px solid var(--line);color:var(--acc);font-weight:600}
+html{background:var(--bg)}body.haswp{background:transparent}#wp{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#wp.anim{background-size:170% 170%!important;animation:wpd 45s ease-in-out infinite alternate}@keyframes wpd{0%{background-position:0% 0%}100%{background-position:100% 100%}}@media (prefers-reduced-motion:reduce){#wp.anim{animation:none}}
+body.haswp .hic .hl{text-shadow:light-dark(0 1px 2px rgba(255,255,255,.85),0 1px 3px rgba(0,0,0,.7))}
+.fxr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 8px;padding:8px 12px;border-radius:14px;background:light-dark(rgba(255,255,255,.55),rgba(20,18,16,.45));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:14px;font-variant-numeric:tabular-nums}.fxr i{font-style:normal;color:var(--mute);margin-right:4px}.fxr small{margin-left:auto;color:var(--mute);font-size:11.5px}
+.goal{margin:0 0 14px;padding:12px 14px;border-radius:16px;background:light-dark(rgba(255,255,255,.6),rgba(20,18,16,.5));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:15px;line-height:1.35}
+.wpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.wpg>button,.wpg>label{position:relative;aspect-ratio:3/5;border-radius:14px;border:2px solid var(--line);cursor:pointer;overflow:hidden;padding:0;display:block}.wpg>.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}.wpg span{position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;font-weight:600;background:light-dark(rgba(255,255,255,.75),rgba(0,0,0,.55));border-radius:8px;padding:2px 4px;text-align:center}.wpc{background:var(--soft);display:grid!important;place-items:center}
+.tg{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}.tg input{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -422,6 +429,71 @@ const EYE=h=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke
 const eyeB=id=>{const h=accHid(id);return`<button class="eyeb ${h?'on':''}" data-acchide="${esc(id)}" aria-label="${h?'Показать сумму':'Скрыть сумму'}">${EYE(h)}</button>`};
 const isJar=a=>!!(a&&(a.jar||(a.links&&a.links.length)||a.pct>0));
 const dmy=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7):'';
+/* ---------- фон, цель, курсы ---------- */
+const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+const blobs=(c,a,base)=>`radial-gradient(60% 45% at 18% 22%,rgba(${c[0]},${a}),transparent 70%),radial-gradient(55% 45% at 85% 38%,rgba(${c[1]},${a}),transparent 70%),radial-gradient(65% 50% at 45% 88%,rgba(${c[2]},${a}),transparent 72%),${base}`;
+const svgU=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const ORN=col=>svgU(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><g fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round"><path d="M48 62C46 46 30 46 24 36c-5-9 2-18 10-15 6 2 6 10 1 11-3 1-5-2-3-4"/><path d="M48 62C50 46 66 46 72 36c5-9-2-18-10-15-6 2-6 10-1 11 3 1 5-2 3-4"/><path d="M48 62v14M40 82l8 8 8-8"/><circle cx="48" cy="8" r="2"/><path d="M0 0l6 6M96 0l-6 6M0 96l6-6M96 96l-6-6"/></g></svg>`);
+const ASTANA=(sil,win,dk)=>{let w='';if(dk){const R=[[18,118],[26,128],[34,112],[352,120],[360,132],[368,116],[236,128],[244,138],[52,134],[60,124],[384,126]];w=R.map(([x,y])=>`<rect x="${x}" y="${y}" width="3" height="4" fill="${win}"/>`).join('')}
+ return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax meet"><g fill="${sil}"><rect x="10" y="104" width="34" height="66"/><rect x="48" y="118" width="20" height="52"/><path d="M72 170l28-48 28 48z"/><rect x="134" y="126" width="22" height="44"/><rect x="196" y="56" width="8" height="114"/><path d="M186 58l14-14 14 14-14-6z"/><circle cx="200" cy="40" r="11"/><rect x="226" y="112" width="30" height="58"/><path d="M262 170l26-86 26 86z"/><rect x="320" y="120" width="18" height="50"/><rect x="342" y="98" width="34" height="72"/><rect x="380" y="114" width="20" height="56"/><rect x="0" y="164" width="400" height="6"/></g>${w}</svg>`)};
+const STARS=`radial-gradient(1.2px 1.2px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cfe3ff,transparent),radial-gradient(1.4px 1.4px at 70px 150px,#fff,transparent),radial-gradient(1px 1px at 170px 20px,#fff,transparent),radial-gradient(1.2px 1.2px at 150px 170px,#e9d5ff,transparent)`;
+const WP=[
+ {id:'none',n:'Обычный',l:()=>'',d:()=>''},
+ {id:'aurora',n:'Аврора',anim:1,l:()=>blobs(['56,189,248','168,85,247','16,185,129'],.28,'#eef1f6'),d:()=>blobs(['56,189,248','168,85,247','16,185,129'],.42,'#0b0f1a')},
+ {id:'ocean',n:'Океан',anim:1,l:()=>blobs(['14,165,233','34,211,238','59,130,246'],.28,'#eaf4fb'),d:()=>blobs(['14,165,233','34,211,238','30,64,175'],.45,'#06101d')},
+ {id:'sunset',n:'Закат',anim:1,l:()=>blobs(['251,146,60','244,114,182','124,58,237'],.26,'#fbf1ec'),d:()=>blobs(['251,146,60','236,72,153','124,58,237'],.40,'#170c12')},
+ {id:'forest',n:'Лес',anim:1,l:()=>blobs(['34,197,94','132,204,22','15,118,110'],.24,'#eef6ee'),d:()=>blobs(['34,197,94','101,163,13','15,118,110'],.38,'#08130e')},
+ {id:'lavender',n:'Лаванда',anim:1,l:()=>blobs(['192,132,252','240,171,252','129,140,248'],.30,'#f5f1fb'),d:()=>blobs(['147,51,234','219,39,119','99,102,241'],.36,'#120d1d')},
+ {id:'peach',n:'Персик',anim:1,l:()=>blobs(['253,186,116','253,164,175','252,211,77'],.34,'#fdf4ee'),d:()=>blobs(['234,88,12','225,29,72','202,138,4'],.30,'#160f0c')},
+ {id:'mint',n:'Мята',anim:1,l:()=>blobs(['110,231,183','153,246,228','125,211,252'],.38,'#effaf6'),d:()=>blobs(['16,185,129','20,184,166','14,165,233'],.32,'#071412')},
+ {id:'sand',n:'Пески',anim:1,l:()=>blobs(['245,158,11','252,211,77','214,167,122'],.26,'#faf5ea'),d:()=>blobs(['217,119,6','202,138,4','146,64,14'],.34,'#15100a')},
+ {id:'steppe',n:'Степь',l:()=>'radial-gradient(40% 30% at 75% 70%,rgba(253,224,71,.55),transparent 70%),linear-gradient(180deg,#bfe3ff 0%,#e8f3ff 55%,#fdeec4 100%)',d:()=>'radial-gradient(35% 25% at 75% 75%,rgba(251,146,60,.35),transparent 70%),linear-gradient(180deg,#0b1324 0%,#1c2440 60%,#3a2a14 100%)'},
+ {id:'night',n:'Ночное небо',l:()=>'linear-gradient(180deg,#dbeafe 0%,#ede9fe 55%,#fde2e4 100%)',d:()=>STARS+',linear-gradient(180deg,#070b1d 0%,#111a3a 60%,#1e1b4b 100%)',sz:'200px 200px,200px 200px,200px 200px,200px 200px,200px 200px,cover',rp:'repeat,repeat,repeat,repeat,repeat,no-repeat'},
+ {id:'astana',n:'Астана',l:()=>ASTANA('rgba(40,52,80,.22)','',false)+',linear-gradient(180deg,#cfe6ff 0%,#eef5ff 55%,#fdf2e2 100%)',d:()=>ASTANA('#050912','#fcd34d',true)+',linear-gradient(180deg,#0a1430 0%,#16244a 65%,#2a1f3d 100%)',sz:'min(100%,620px) auto,cover',pos:'center 56%,center'},
+ {id:'ornament',n:'Орнамент',l:()=>ORN('rgba(120,90,40,.16)')+',linear-gradient(180deg,#f6f1e7,#efe6d4)',d:()=>ORN('rgba(212,175,55,.16)')+',linear-gradient(180deg,#16120d,#1f1810)',sz:'96px 96px,cover',rp:'repeat,no-repeat'},
+ {id:'graphite',n:'Графит',l:()=>'radial-gradient(80% 60% at 30% 10%,#ffffff,transparent 70%),linear-gradient(180deg,#e9ecf0,#d6dbe2)',d:()=>'radial-gradient(70% 50% at 30% 10%,#2c2f36,transparent 70%),linear-gradient(180deg,#141518,#0d0e10)'}];
+let WPK='';
+function wpApply(force){let id=S.settings.wp||'none';const dk=isDark();let img=null;if(id==='custom'){try{img=localStorage.getItem('fin-wp-img')}catch(e){}if(!img)id='aurora'}
+  const key=id+dk+(img?img.length:'');if(key===WPK&&!force)return;WPK=key;
+  let el=$('#wp');if(!el){el=document.createElement('div');el.id='wp';document.body.prepend(el)}
+  el.className='';el.style.cssText='';let bg='';
+  if(img){bg=`linear-gradient(${dk?'rgba(0,0,0,.42),rgba(0,0,0,.55)':'rgba(255,255,255,.30),rgba(255,255,255,.42)'}),url("${img}")`;el.style.background=bg;el.style.backgroundSize='cover';el.style.backgroundPosition='center'}
+  else{const w=WP.find(x=>x.id===id)||WP[0];bg=dk?w.d():w.l();if(bg){el.style.background=bg;if(w.sz)el.style.backgroundSize=w.sz;if(w.pos)el.style.backgroundPosition=w.pos;el.style.backgroundRepeat=w.rp||'no-repeat';if(w.anim){el.className='anim'}}}
+  document.body.classList.toggle('haswp',!!bg)}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>wpApply(true))}catch(e){}
+function wpFile(f){const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  let ok=false;for(const q of [.8,.6,.45]){try{localStorage.setItem('fin-wp-img',c.toDataURL('image/jpeg',q));ok=true;break}catch(e){}}
+  if(!ok){const o=$('#wpOut');if(o)o.textContent='Картинка слишком большая, выберите другую.';return}
+  S.settings.wp='custom';saveSettings();wpApply(true);wpForm()};im.onerror=()=>{const o=$('#wpOut');if(o)o.textContent='Не получилось открыть эту картинку.'};im.src=rd.result};rd.readAsDataURL(f)}
+const FXN={USD:'$',EUR:'€',RUB:'₽',CNY:'¥',GBP:'£',TRY:'₺',AED:'AED',KGS:'сом'};
+const fxSel=()=>Array.isArray(S.settings.fxCur)?S.settings.fxCur:['USD','EUR','RUB','CNY'];
+const fxGet=()=>{try{return JSON.parse(localStorage.getItem('fin-fx')||'null')}catch(e){return null}};
+const fxFmt=v=>v>=10?v.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1}):v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+let fxBusy=false;
+async function fxLoad(force){const c=fxGet();if(!force&&c&&Date.now()-c.at<3600e3)return;if(fxBusy)return;fxBusy=true;
+  for(const u of ['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kzt.json','https://latest.currency-api.pages.dev/v1/currencies/kzt.json']){
+    try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const j=await r.json(),k=j&&j.kzt;if(!k)continue;const R={};Object.keys(FXN).forEach(c=>{const v=k[c.toLowerCase()];if(v>0)R[c]=1/v});
+      localStorage.setItem('fin-fx',JSON.stringify({date:j.date||'',at:Date.now(),r:R}));if(S.tab==='grid'&&!$('#ov').classList.contains('open'))render();break}catch(e){}}
+  fxBusy=false}
+const durTxt=m=>{const y=Math.floor(m/12),r=m%12,pl=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;return[y?y+' '+pl(y,'год','года','лет'):'',r?r+' '+pl(r,'месяц','месяца','месяцев'):''].filter(Boolean).join(' ')||'меньше месяца'};
+function goalTxt(){const act=S.loans.filter(l=>l.balance>0);if(!S.loans.length)return'';if(!act.length)return'🎉 Вы свободны от кредитов';
+  const cur=act.reduce((s,l)=>s+l.balance,0);let base=num(S.settings.debtBase)||0;if(!base||cur>base){S.settings.debtBase=Math.round(cur);base=cur;try{saveSettings()}catch(e){}}
+  const p=sim(S.settings.extra||0,S.settings.strategy,true),pc=Math.floor((base-cur)/base*100);
+  return`🎯 До свободы от кредитов — <b>${p.stuck?'нужен план':durTxt(p.m)}</b>${pc>=1?` · закрыто <b>${pc}%</b>`:''}`}
+function homeTop(){let h='';
+  if(S.settings.fxOn!==false&&fxSel().length){const fx=fxGet();h+=`<div class="fxr">${fxSel().map(c=>`<span><i>${FXN[c]||c}</i>${fx&&fx.r&&fx.r[c]?fxFmt(fx.r[c]):'…'}</span>`).join('')}${fx&&fx.date?`<small>курс на ${dmy(fx.date)}</small>`:''}</div>`}
+  if(S.settings.goalOn!==false&&PROF==='main'){const g=goalTxt();if(g)h+=`<div class="goal">${g}</div>`}
+  return h}
+function wpForm(){const dk=isDark(),cur=S.settings.wp||'none';let img=null;try{img=localStorage.getItem('fin-wp-img')}catch(e){}
+  const tile=w=>{const b=dk?w.d():w.l();return`<button data-wp="${w.id}" class="${cur===w.id?'on':''}" style="${b?`background:${b.replace(/"/g,"'")};${w.sz?`background-size:${w.sz};`:'background-size:cover;'}${w.pos?`background-position:${w.pos};`:''}background-repeat:${w.rp||'no-repeat'}`:'background:var(--bg)'}"><span>${w.n}</span></button>`};
+  open(`<h3>Фон и главный экран<button class="x" aria-label="Закрыть">×</button></h3>
+   <h2>Обои</h2><div class="wpg">${WP.map(tile).join('')}<label class="wpc ${cur==='custom'?'on':''}" style="${img?`background:url('${img}') center/cover`:''}"><input type="file" id="wpIn" accept="image/*" hidden><span>${img?'Своё фото':'＋ Своё фото'}</span></label></div>
+   <p class="lbl" id="wpOut" style="margin-top:8px">Своё фото хранится только на этом устройстве. Обои подстраиваются под дневной и ночной режим.</p>
+   <h2 style="margin-top:20px">На главном экране</h2>
+   <label class="tg"><input type="checkbox" id="goalOn" ${S.settings.goalOn!==false?'checked':''}> 🎯 Цель: сколько осталось до свободы от кредитов</label>
+   <label class="tg"><input type="checkbox" id="fxOn" ${S.settings.fxOn!==false?'checked':''}> 💱 Курсы валют</label>
+   <div class="chips" style="margin-top:6px">${Object.keys(FXN).map(c=>`<button data-fxc="${c}" class="${fxSel().includes(c)?'on':''}">${FXN[c]} ${c}</button>`).join('')}</div>
+   <p class="lbl">Курс к тенге обновляется раз в час, когда есть интернет; источник обновляет его раз в день.</p>`)}
 const jarFor=id=>id?(accs().find(a=>(a.links||[]).includes(id))||{}).id||'':'';
 function jarNext(id){const cur=ymOf(todayISO),l=S.loans.find(x=>x.id===id),b=l?null:S.bills.find(x=>x.id===id);if(!l&&!b)return null;
   for(let k=0;k<3;k++){const ym=shiftYm(cur,k);
@@ -511,7 +583,7 @@ function hLayout(){const R=hgRows(),K=homeOrder(),P=S.settings.homePos||{},used=
   need.forEach(k=>{const f=free.shift();if(f)pos[k]=f});return{R,pos}}
 function grid(){const{R,pos}=hLayout(),cells=[];for(let rb=0;rb<R;rb++)for(let c=0;c<4;c++)cells.push([rb,c]);
   const at=(rb,c)=>Object.keys(pos).find(k=>pos[k][0]===rb&&pos[k][1]===c);
-  return bkBanner()+`<div class="hwrap">${HEDIT?'<button class="btn primary" id="hdone" data-hdone style="width:100%;margin-bottom:10px">Готово</button>':''}<div class="hgrid ${HEDIT?'edit':''}" id="hgrid" style="grid-template-rows:repeat(${R},${HROWH}px)">${cells.map(([rb,c])=>{const k=at(rb,c),st=`grid-row:${R-rb};grid-column:${c+1}`;return k?`<button class="hic" data-hk="${k}" style="${st}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`:`<div class="hcell" style="${st}"></div>`}).join('')}</div>${HEDIT?'':'<p class="lbl" id="hhint" style="text-align:center;margin:4px 0 0">Подержите иконку и перетащите в любое место</p>'}</div>`}
+  return bkBanner()+homeTop()+`<div class="hwrap">${HEDIT?'<button class="btn primary" id="hdone" data-hdone style="width:100%;margin-bottom:10px">Готово</button>':''}<div class="hgrid ${HEDIT?'edit':''}" id="hgrid" style="grid-template-rows:repeat(${R},${HROWH}px)">${cells.map(([rb,c])=>{const k=at(rb,c),st=`grid-row:${R-rb};grid-column:${c+1}`;return k?`<button class="hic" data-hk="${k}" style="${st}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`:`<div class="hcell" style="${st}"></div>`}).join('')}</div>${HEDIT?'':'<p class="lbl" id="hhint" style="text-align:center;margin:4px 0 0">Подержите иконку и перетащите в любое место</p>'}</div>`}
 const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
 {let tm=null,sx=0,sy=0,drag=null,sup=false,pend=null,lx=0,ly=0,hl=null;
  const cellAt=(x,y)=>{const g=$('#hgrid');if(!g)return null;const r=g.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top-30||y>r.bottom+30)return null;const R=hRowsCur(),c=Math.max(0,Math.min(3,Math.floor((x-r.left)/(r.width/4)))),row=Math.max(0,Math.min(R-1,Math.floor((y-r.top)/(r.height/R))));return[R-1-row,c]};
@@ -652,7 +724,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=80;
+const APPV=81;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1172,7 +1244,7 @@ function drawChart(){
 const VIEWS={grid:()=>grid(),mon:()=>monthNav()+homeParts().mon,must:()=>monthNav()+homeParts().must,where:()=>monthNav()+homeParts().where,debt:()=>homeParts().debt,accs:()=>accsV(),jars:()=>accsV(),ops:()=>ops(),ana:()=>ana(),debts:()=>debts(),pays:()=>pays(),plan:()=>plan()};
 function render(){
   const hb=$('#hideBtn');if(hb){const E='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(HIDE?'<path d="M4 4l16 16"/>':'')+'</svg>';[['#hideBtn','#hideLbl'],['#hideBtn2','#hideLbl2']].forEach(([b,l])=>{const x=$(b);if(!x)return;x.innerHTML=E;x.setAttribute('aria-label',HIDE?'Показать цифры':'Скрыть цифры');const y=$(l);if(y)y.textContent=HIDE?'Показать цифры':'Скрыть цифры';x.classList.toggle('on',HIDE)})}
-  paintHdr();
+  paintHdr();try{wpApply()}catch(e){}
   if(!loaded)return;
   if(!VIEWS[S.tab])S.tab='grid';if(S.tab!=='grid')HEDIT=false;
   $('#view').dataset.v=S.tab;$('#view').innerHTML=(S.tab==='grid'?'':`<div class="vback"><button data-go="grid" aria-label="На главную">‹</button><b>${VT[S.tab]}</b></div>`)+VIEWS[S.tab]();
@@ -1187,6 +1259,13 @@ const ov=$('#ov'),sh=$('#sheet');
 let REOPEN=null;const open=html=>{REOPEN=null;smStop();sh.style.paddingBottom='';sh.innerHTML=html;ov.classList.add('open')};
 const close=()=>{smStop();ov.classList.remove('open');sh.innerHTML='';sh.style.paddingBottom=''};
 ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))close()});
+sh.addEventListener('click',e=>{const w=e.target.closest('[data-wp]');if(w){S.settings.wp=w.dataset.wp;saveSettings();wpApply(true);wpForm();return}
+  const c=e.target.closest('[data-fxc]');if(c){const L=fxSel().slice(),k=c.dataset.fxc,i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);S.settings.fxCur=L;saveSettings();wpForm();render();return}
+  if(e.target.closest('[data-wpopen]')){wpForm();return}});
+sh.addEventListener('change',e=>{if(e.target.id==='wpIn'&&e.target.files[0]){wpFile(e.target.files[0]);return}
+  if(e.target.id==='goalOn'){S.settings.goalOn=e.target.checked;saveSettings();render();return}
+  if(e.target.id==='fxOn'){S.settings.fxOn=e.target.checked;saveSettings();if(e.target.checked)fxLoad(true);render();return}});
+setTimeout(()=>fxLoad(),1500);setInterval(()=>{if(!document.hidden)fxLoad()},3600e3);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 let F=null;
 function findTx(id){for(const ym in S.months){const t=S.months[ym].find(x=>x.id===id);if(t)return{t,ym}}return null}
@@ -1375,6 +1454,7 @@ function addChooser(){const two=accs().length>=1;
 function payForm(id){const l=S.loans.find(x=>x.id===id);if(l)txForm({t:'e',c:'Кредиты',loan:id,a:Math.min(l.payment||0,l.balance)||''})}
 function settingsForm(){
   open(`<h3>Настройки<button class="x" aria-label="Закрыть">×</button></h3>
+   <button class="btn" data-wpopen style="width:100%;margin:0 0 12px">🎨 Фон, цель и курсы валют</button>
    <p class="lbl" style="margin:0 0 4px">Категории расходов и доходов добавляются и убираются в окне «+» → «＋ Категории».</p>
    ${chatBlock()}
    <h2 style="margin-top:22px">Выгрузка</h2><p class="lbl">Операции за ${ymLabel(S.cur).toLowerCase()} в виде таблицы — можно вставить в Excel.</p>

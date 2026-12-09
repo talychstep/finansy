@@ -233,6 +233,8 @@ body.haswp .hic .hl{text-shadow:light-dark(0 1px 2px rgba(255,255,255,.85),0 1px
 .goal{margin:0 0 14px;padding:12px 14px;border-radius:16px;background:light-dark(rgba(255,255,255,.6),rgba(20,18,16,.5));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:15px;line-height:1.35}
 .wpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.wpg>button,.wpg>label{position:relative;aspect-ratio:3/5;border-radius:14px;border:2px solid var(--line);cursor:pointer;overflow:hidden;padding:0;display:block}.wpg>.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}.wpg span{position:absolute;left:6px;right:6px;bottom:6px;font-size:12px;font-weight:600;background:light-dark(rgba(255,255,255,.75),rgba(0,0,0,.55));border-radius:8px;padding:2px 4px;text-align:center}.wpc{background:var(--soft);display:grid!important;place-items:center}
 .tg{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}.tg input{width:20px;height:20px}
+#wpPop{position:fixed;z-index:60;padding:12px 18px;border-radius:14px;border:0;background:var(--panel);color:var(--ink);font-weight:600;font-size:16px;box-shadow:0 8px 28px rgba(0,0,0,.28);cursor:pointer}#wpPop[hidden]{display:none}
+#view[data-v=grid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -492,7 +494,7 @@ const WP=[
  {id:'ornament',n:'Орнамент',l:()=>ORN('rgba(120,90,40,.16)')+',linear-gradient(180deg,#f6f1e7,#efe6d4)',d:()=>ORN('rgba(212,175,55,.16)')+',linear-gradient(180deg,#16120d,#1f1810)',sz:'96px 96px,cover',rp:'repeat,no-repeat'},
  {id:'graphite',n:'Графит',l:()=>'radial-gradient(80% 60% at 30% 10%,#ffffff,transparent 70%),linear-gradient(180deg,#e9ecf0,#d6dbe2)',d:()=>'radial-gradient(70% 50% at 30% 10%,#2c2f36,transparent 70%),linear-gradient(180deg,#141518,#0d0e10)'}];
 let WPK='';
-function wpApply(force){let id=S.settings.wp&&S.settings.wp!=='none'?S.settings.wp:'aurora';const dk=isDark();let img=null;if(id==='custom'){try{img=localStorage.getItem('fin-wp-img')}catch(e){}if(!img)id='aurora'}
+function wpApply(force){let id=S.settings.wp&&S.settings.wp!=='none'?S.settings.wp:'mountains';const dk=isDark();let img=null;if(id==='custom'){try{img=localStorage.getItem('fin-wp-img')}catch(e){}if(!img)id='aurora'}
   const key=id+dk+(img?img.length:'');if(key===WPK&&!force)return;WPK=key;
   let el=$('#wp');if(!el){el=document.createElement('div');el.id='wp';document.body.prepend(el)}
   el.className='';el.style.cssText='';let bg='';
@@ -523,7 +525,7 @@ function homeTop(){let h='';
   if(S.settings.fxOn!==false&&fxSel().length){const fx=fxGet();h+=`<div class="fxr">${fxSel().map(c=>`<span><i>${FXN[c]||c}</i>${fx&&fx.r&&fx.r[c]?fxFmt(fx.r[c]):'…'}</span>`).join('')}${fx&&fx.date?`<small>курс на ${dmy(fx.date)}</small>`:''}</div>`}
   if(S.settings.goalOn!==false&&PROF==='main'){const g=goalTxt();if(g)h+=`<div class="goal">${g}</div>`}
   return h}
-function wpForm(){const dk=isDark(),cur=S.settings.wp&&S.settings.wp!=='none'?S.settings.wp:'aurora';let img=null;try{img=localStorage.getItem('fin-wp-img')}catch(e){}
+function wpForm(){const dk=isDark(),cur=S.settings.wp&&S.settings.wp!=='none'?S.settings.wp:'mountains';let img=null;try{img=localStorage.getItem('fin-wp-img')}catch(e){}
   const tile=w=>{const b=dk?w.d():w.l();return`<button data-wp="${w.id}" class="${cur===w.id?'on':''}" style="${b?`background:${b.replace(/"/g,"'")};${w.sz?`background-size:${w.sz};`:'background-size:cover;'}${w.pos?`background-position:${w.pos};`:''}background-repeat:${w.rp||'no-repeat'}`:'background:var(--bg)'}"><span>${w.n}</span></button>`};
   open(`<h3>Фон и главный экран<button class="x" aria-label="Закрыть">×</button></h3>
    <h2>Обои</h2><div class="wpg">${WP.filter(w=>w.id!=='none').map(tile).join('')}<label class="wpc ${cur==='custom'?'on':''}" style="${img?`background:url('${img}') center/cover`:''}"><input type="file" id="wpIn" accept="image/*" hidden><span>${img?'Своё фото':'＋ Своё фото'}</span></label></div>
@@ -622,7 +624,7 @@ function hLayout(){const R=hgRows(),K=homeOrder(),P=S.settings.homePos||{},used=
   need.forEach(k=>{const f=free.shift();if(f)pos[k]=f});return{R,pos}}
 function grid(){const{R,pos}=hLayout(),cells=[];for(let rb=0;rb<R;rb++)for(let c=0;c<4;c++)cells.push([rb,c]);
   const at=(rb,c)=>Object.keys(pos).find(k=>pos[k][0]===rb&&pos[k][1]===c);
-  return bkBanner()+homeTop()+`<div class="hwrap">${HEDIT?'<button class="btn primary" id="hdone" data-hdone style="width:100%;margin-bottom:10px">Готово</button>':''}<div class="hgrid ${HEDIT?'edit':''}" id="hgrid" style="grid-template-rows:repeat(${R},${HROWH}px)">${cells.map(([rb,c])=>{const k=at(rb,c),st=`grid-row:${R-rb};grid-column:${c+1}`;return k?`<button class="hic" data-hk="${k}" style="${st}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`:`<div class="hcell" style="${st}"></div>`}).join('')}</div>${HEDIT?'':'<p class="lbl" id="hhint" style="text-align:center;margin:4px 0 0">Подержите иконку и перетащите в любое место</p>'}</div>`}
+  return bkBanner()+homeTop()+`<div class="hwrap">${HEDIT?'<button class="btn primary" id="hdone" data-hdone style="width:100%;margin-bottom:10px">Готово</button>':''}<div class="hgrid ${HEDIT?'edit':''}" id="hgrid" style="grid-template-rows:repeat(${R},${HROWH}px)">${cells.map(([rb,c])=>{const k=at(rb,c),st=`grid-row:${R-rb};grid-column:${c+1}`;return k?`<button class="hic" data-hk="${k}" style="${st}"><span class="hi" style="background:${HT[k][2]}">${HT[k][0]}</span><span class="hl">${HT[k][1]}</span></button>`:`<div class="hcell" style="${st}"></div>`}).join('')}</div>${HEDIT?'':'<p class="lbl" id="hhint" style="text-align:center;margin:4px 0 0">Подержите иконку — переставить · пустое место — поменять обои</p>'}</div>`}
 const accsV=()=>cashCard('accs'),jarsV=()=>cashCard('jars');
 {let tm=null,sx=0,sy=0,drag=null,sup=false,pend=null,lx=0,ly=0,hl=null;
  const cellAt=(x,y)=>{const g=$('#hgrid');if(!g)return null;const r=g.getBoundingClientRect();if(x<r.left||x>r.right||y<r.top-30||y>r.bottom+30)return null;const R=hRowsCur(),c=Math.max(0,Math.min(3,Math.floor((x-r.left)/(r.width/4)))),row=Math.max(0,Math.min(R-1,Math.floor((y-r.top)/(r.height/R))));return[R-1-row,c]};
@@ -763,7 +765,7 @@ function payPlan(n){
     out.push({ym,k,rows,due,paid,left:L.reduce((s,o)=>s+o.b,0)})}
   return out;
 }
-const APPV=83;
+const APPV=84;
 const NONLIV=['Кредиты','Накопления','Налоги и взносы'];
 function livingAvg(){
   if(S.settings.living>0)return{v:+S.settings.living,src:'ваша оценка'};
@@ -1305,6 +1307,19 @@ sh.addEventListener('change',e=>{if(e.target.id==='wpIn'&&e.target.files[0]){wpF
   if(e.target.id==='goalOn'){S.settings.goalOn=e.target.checked;saveSettings();render();return}
   if(e.target.id==='fxOn'){S.settings.fxOn=e.target.checked;saveSettings();if(e.target.checked)fxLoad(true);render();return}});
 setTimeout(()=>fxLoad(),1500);setInterval(()=>{if(!document.hidden)fxLoad()},3600e3);
+
+{let lt=null,lx=0,ly=0;const pop=()=>{let b=$('#wpPop');if(!b){b=document.createElement('button');b.id='wpPop';b.textContent='🖼 Поменять обои';b.onclick=e=>{e.stopPropagation();b.hidden=true;wpForm()};document.body.appendChild(b)}return b};
+ const hide=()=>{const b=$('#wpPop');if(b)b.hidden=true};
+ const can=t=>S.tab==='grid'&&!HEDIT&&!ov.classList.contains('open')&&!t.closest('.hic,button,a,input,select,textarea,label,.fxr,.goal,.tabs,header,.vback,#wpPop,.bk,.sync');
+ const start=(t,x,y)=>{hide();clearTimeout(lt);if(!can(t))return;lx=x;ly=y;lt=setTimeout(()=>{const b=pop();b.hidden=false;b.style.left=Math.max(12,Math.min(innerWidth-190,x-85))+'px';b.style.top=Math.max(12,y-64)+'px';try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},550)};
+ const mv=(x,y)=>{if(lt&&Math.hypot(x-lx,y-ly)>10){clearTimeout(lt);lt=null}};
+ document.addEventListener('touchstart',e=>{if(e.touches.length>1){clearTimeout(lt);return}const t=e.touches[0];if(!e.target.closest('#wpPop'))start(e.target,t.clientX,t.clientY)},{passive:true});
+ document.addEventListener('touchmove',e=>{const t=e.touches[0];mv(t.clientX,t.clientY)},{passive:true});
+ document.addEventListener('touchend',()=>{clearTimeout(lt);lt=null},{passive:true});
+ document.addEventListener('mousedown',e=>{if(e.button===0&&!e.target.closest('#wpPop'))start(e.target,e.clientX,e.clientY)});
+ document.addEventListener('mousemove',e=>mv(e.clientX,e.clientY));document.addEventListener('mouseup',()=>{clearTimeout(lt);lt=null});
+ document.addEventListener('contextmenu',e=>{if(S.tab==='grid'&&can(e.target))e.preventDefault()});
+ addEventListener('scroll',hide,{passive:true})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 let F=null;
 function findTx(id){for(const ym in S.months){const t=S.months[ym].find(x=>x.id===id);if(t)return{t,ym}}return null}
